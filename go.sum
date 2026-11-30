@@ -1,9 +1,9 @@
 codeberg.org/go-pdf/fpdf v0.11.1 h1:U8+coOTDVLxHIXZgGvkfQEi/q0hYHYvEHFuGNX2GzGs=
 codeberg.org/go-pdf/fpdf v0.11.1/go.mod h1:Y0DGRAdZ0OmnZPvjbMp/1bYxmIPxm0ws4tfoPOc4LjU=
-cogentcore.org/core v0.5.53 h1:ewhPtPKTcVVZGxmsUrTvea0PYtZbv8D9JMDhJbuXyAc=
-cogentcore.org/core v0.5.53/go.mod h1:e6xu9Um+66xd6gaZf88HhJhCw1J+JNRzudwshObZVlI=
-cogentcore.org/lab v0.2.28 h1:P4URSUPiqe5eGws/c/vxRBQ3TiLTDrWpyk2WyBiKHAM=
-cogentcore.org/lab v0.2.28/go.mod h1:CGutro2R0hUmw113YeKsuVM9iZLIuFRiEDTeFsiKqFs=
+cogentcore.org/core v0.5.60 h1:hONvPQtzYtlZ/ABN9FQMuxsQXGVEuvIZZRKsF40J/Qc=
+cogentcore.org/core v0.5.60/go.mod h1:j7eyhAYYhL+K3E4KcUsTlb+zpYUFP5wgVjtOKvNYSHg=
+cogentcore.org/lab v0.2.29 h1:cUP5IUoWNerZu0qC/d96yqAXnp8XFhmw0iRTMseZYLo=
+cogentcore.org/lab v0.2.29/go.mod h1:HXWmobyi5UDJwBFVGdUv1ZISnxDSWukZEkuZeHN/mfM=
 git.sr.ht/~sbinet/overlayfs v0.1.1 h1:HvCHXT1cs8RMSjNLQXxPPosB2hgR3tRC8RniH0f3ESg=
 git.sr.ht/~sbinet/overlayfs v0.1.1/go.mod h1:TmrIWKlxyPJJ7vchTqk85DUcW6IDsIa7ONLvSGIw438=
 github.com/Bios-Marcel/wastebasket/v2 v2.0.3 h1:TkoDPcSqluhLGE+EssHu7UGmLgUEkWg7kNyHyyJ3Q9g=
@@ -49,8 +49,8 @@ github.com/clipperhouse/uax29/v2 v2.7.0 h1:+gs4oBZ2gPfVrKPthwbMzWZDaAFPGYK72F0NJ
 github.com/clipperhouse/uax29/v2 v2.7.0/go.mod h1:EFJ2TJMRUaplDxHKj1qAEhCtQPW2tJSwu5BF98AuoVM=
 github.com/cogentcore/glfw4/v3.4/glfw v0.1.0-pre.2.0.20261121165724-248ae4b326b2 h1:hxHsmILyFl9NckWF4O6i75kuu6u/btht2lBcFS+d+K4=
 github.com/cogentcore/glfw4/v3.4/glfw v0.1.0-pre.2.0.20261121165724-248ae4b326b2/go.mod h1:waM8FoqA2BC05ULyqxtidvQ/XA5qv8s25frAJkBFTlQ=
-github.com/cogentcore/mvm v0.0.0-20261120030535-e3f31e8a9ab5 h1:+8inEpwi0WhT+V2sGqRxN8tSCTU5iJgUiOQ8ZW2T/BY=
-github.com/cogentcore/mvm v0.0.0-20261120030535-e3f31e8a9ab5/go.mod h1:K/Zh/ATxZT2WBuvu5pkyP1s11+9MwFu4whU6fXET0ew=
+github.com/cogentcore/mvm v0.0.0-20261128220831-b69c3e55c816 h1:LBUvT0tKcLNtyLE3MhunWlKhCb/9LMjOFXTK8MaEm2E=
+github.com/cogentcore/mvm v0.0.0-20261128220831-b69c3e55c816/go.mod h1:K/Zh/ATxZT2WBuvu5pkyP1s11+9MwFu4whU6fXET0ew=
 github.com/cogentcore/readline v0.1.4-0.20261119092756-95afccb36c85 h1:yIzDY9UxNk4o77CZPbxVTtVrT52IWFxs9jnsIZ9SGic=
 github.com/cogentcore/readline v0.1.4-0.20261119092756-95afccb36c85/go.mod h1:IHVtJHSKXspK7CMg3OC/bbPEXxO++dFlug/vsPktvas=
 github.com/cogentcore/star-tex v0.7.2-0.20260625151004-a16970c7d698 h1:GsehCn/Dw8hhYAonDQO48EJz63sAAF4wxEhHmHt/xKA=
@@ -83,8 +83,8 @@ github.com/go-text/typesetting-utils v0.0.0-20260922124329-7d4869a3934e h1:ARqql
 github.com/go-text/typesetting-utils v0.0.0-20260922124329-7d4869a3934e/go.mod h1:3/62I4La/HBRX9TcTpBj4eipLiwzf+vhI+7whTc9V7o=
 github.com/gobwas/glob v0.2.3 h1:A4xDbljILXROh+kObIiy5kIaPYD8e96x1tgBhUI5J+Y=
 github.com/gobwas/glob v0.2.3/go.mod h1:d3Ez4x06l9bZtSvzIay5+Yzi0fmZzPgnTbPcKjJAkT8=
-github.com/godbus/dbus/v5 v5.1.0 h1:4KLkAxT3aOY8Li4FRJe/KvhoNFFxo0m6fNuFUO8QJUk=
-github.com/godbus/dbus/v5 v5.1.0/go.mod h1:xhWf0FNVPg57R7Z0UbKHbJfkEywrmjJnf7w5xrFpKfA=
+github.com/godbus/dbus/v5 v5.2.2 h1:TUR3TgtSVDmjiXOgAAyaZbYmIeP3DPkld3jgKGV8mXQ=
+github.com/godbus/dbus/v5 v5.2.2/go.mod h1:3AAv2+hPq5rdnr5txxxRwiGjPXamgoIHgz9FPBfOp3c=
 github.com/google/go-cmp v0.6.0/go.mod h1:17dUlkBOakJ0+DkrSSNjCkIjxS6bF9zb3elmeNGIjoY=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
 github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=

@@ -3,9 +3,9 @@ module github.com/emer/axon/v2
 go 1.27.0
 
 require (
-	cogentcore.org/core v0.5.53
-	cogentcore.org/lab v0.2.28
-	github.com/cogentcore/mvm v0.0.0-20261120030535-e3f31e8a9ab5
+	cogentcore.org/core v0.5.60
+	cogentcore.org/lab v0.2.29
+	github.com/cogentcore/mvm v0.0.0-20261128220831-b69c3e55c816
 	github.com/emer/emergent/v2 v2.0.8
 	github.com/emer/v1vision v0.9.0
 	github.com/stretchr/testify v1.11.1
@@ -41,7 +41,7 @@ require (
 	github.com/dlclark/regexp2/v2 v2.7.1 // indirect
 	github.com/faiface/beep v1.1.0 // indirect
 	github.com/gobwas/glob v0.2.3 // indirect
-	github.com/godbus/dbus/v5 v5.1.0 // indirect
+	github.com/godbus/dbus/v5 v5.2.2 // indirect
 	github.com/gorilla/css v1.0.1 // indirect
 	github.com/h2non/filetype v1.1.3 // indirect
 	github.com/hack-pad/go-indexeddb v0.3.2 // indirect
