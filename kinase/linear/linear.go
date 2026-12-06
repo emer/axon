@@ -11,7 +11,7 @@ import (
 	"slices"
 	"strings"
 
-	"cogentcore.org/core/base/iox/imagex"
+	"cogentcore.org/core/base/imagex"
 	"cogentcore.org/core/math32"
 	"cogentcore.org/lab/base/randx"
 	"cogentcore.org/lab/plot"
