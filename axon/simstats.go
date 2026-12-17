@@ -12,7 +12,7 @@ import (
 
 	"cogentcore.org/core/base/errors"
 	"cogentcore.org/core/base/metadata"
-	"cogentcore.org/core/base/timer"
+	"cogentcore.org/core/base/profile"
 	"cogentcore.org/core/enums"
 	"cogentcore.org/lab/matrix"
 	"cogentcore.org/lab/plot"
@@ -260,7 +260,7 @@ func StatTrialName(statsDir, currentDir *tensorfs.Node, ls *looper.Stacks, net *
 // per trial, for the given levels and training mode enum values.
 // Stats will be recorded a levels above the given trial level.
 func StatPerTrialMSec(statsDir *tensorfs.Node, trainMode enums.Enum, trialLevel enums.Enum) func(mode, level enums.Enum, start bool) {
-	var epcTimer timer.Time
+	var epcTimer profile.Time
 	levels := make([]enums.Enum, 10) // should be enough
 	levels[0] = trialLevel
 	return func(mode, level enums.Enum, start bool) {

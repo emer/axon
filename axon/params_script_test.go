@@ -48,3 +48,38 @@ sim.Sim.Params.Path["Script"] = &axon.PathSheet{
 	(*psheet)[0].Set(pt)
 	assert.Equal(t, float32(0.042), pt.Learn.LRate.Base)
 }
+
+// TestParamsScriptEnums checks that a params script can set enum
+// parameters using the axon enum value names.
+func TestParamsScriptEnums(t *testing.T) {
+	sim := &scriptSim{}
+	sim.Params.Config(LayerSheets{}, PathSheets{}, "Script", "", reflect.ValueOf(sim))
+	_, err := sim.Params.Interp.Eval("params", `sim.Sim.Params.Layer["Script"] = &axon.LayerSheet{
+	&axon.LayerSel{Sel: "Layer", Set: func(ly *axon.LayerParams) {
+		ly.Learn.NeuroMod.DAMod = axon.D2Mod
+		ly.Learn.NeuroMod.Valence = axon.Negative
+		ly.Acts.Clamp.ClampPlus = axon.ClampPlusMod
+	}},
+}
+sim.Sim.Params.Path["Script"] = &axon.PathSheet{
+	&axon.PathSel{Sel: "Path", Set: func(pt *axon.PathParams) {
+		pt.Com.GType = axon.MaintG
+	}},
+}
+`)
+	require.NoError(t, err)
+
+	lsheet, err := sim.Params.Layer.SheetByName("Script")
+	require.NoError(t, err)
+	ly := &LayerParams{}
+	(*lsheet)[0].Set(ly)
+	assert.Equal(t, D2Mod, ly.Learn.NeuroMod.DAMod)
+	assert.Equal(t, Negative, ly.Learn.NeuroMod.Valence)
+	assert.Equal(t, ClampPlusMod, ly.Acts.Clamp.ClampPlus)
+
+	psheet, err := sim.Params.Path.SheetByName("Script")
+	require.NoError(t, err)
+	pt := &PathParams{}
+	(*psheet)[0].Set(pt)
+	assert.Equal(t, MaintG, pt.Com.GType)
+}

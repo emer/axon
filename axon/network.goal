@@ -24,7 +24,7 @@ import (
 	"cogentcore.org/core/base/errors"
 	"cogentcore.org/core/base/iox/tomlx"
 	"cogentcore.org/core/base/slicesx"
-	"cogentcore.org/core/base/timer"
+	"cogentcore.org/core/base/profile"
 	"cogentcore.org/core/core"
 	"cogentcore.org/core/gpu"
 	"cogentcore.org/core/icons"
@@ -124,7 +124,7 @@ type Network struct {
 	RecFunTimes bool `display:"-"`
 
 	// timers for each major function (step of processing).
-	FunTimes map[string]*timer.Time `display:"-"`
+	FunTimes map[string]*profile.Time `display:"-"`
 
 	//////// Params
 
@@ -744,7 +744,7 @@ func (nt *Network) Build() error { //types:add
 		nt.Rubicon.SetNUSs(1, 1)
 	}
 	nt.Rubicon.Update()
-	nt.FunTimes = make(map[string]*timer.Time)
+	nt.FunTimes = make(map[string]*profile.Time)
 	maxData := int(nix.MaxData)
 	var errs []error
 	totNeurons := 0

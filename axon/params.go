@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"cogentcore.org/core/base/errors"
+	"cogentcore.org/core/enums"
 	"cogentcore.org/lab/base/mpi"
 	"github.com/cogentcore/mvm/interp"
 	"github.com/cogentcore/mvm/lang/golang"
@@ -104,17 +105,27 @@ func (pr *Params) Config(layer LayerSheets, path PathSheets, extraSheets, tag st
 		mpi.Printf("Params Set: %s\n", report)
 	}
 	pr.Interp = interp.NewInterpreter(golang.GoSpec)
+	axonEx := map[string]reflect.Value{
+		"LayerParams": reflect.ValueOf((*LayerParams)(nil)),
+		"PathParams":  reflect.ValueOf((*PathParams)(nil)),
+		"LayerSel":    reflect.ValueOf((*LayerSel)(nil)),
+		"LayerSheet":  reflect.ValueOf((*LayerSheet)(nil)),
+		"LayerSheets": reflect.ValueOf((*LayerSheets)(nil)),
+		"PathSel":     reflect.ValueOf((*PathSel)(nil)),
+		"PathSheet":   reflect.ValueOf((*PathSheet)(nil)),
+		"PathSheets":  reflect.ValueOf((*PathSheets)(nil)),
+	}
+	// enum values for parameters, for use in scripts, e.g.,
+	// pt.Com.GType = axon.MaintG
+	addEnumValues(axonEx, "", PathGTypesValues())
+	addEnumValues(axonEx, "", PathTypesValues())
+	addEnumValues(axonEx, "", LayerTypesValues())
+	addEnumValues(axonEx, "", DAModTypesValues())
+	addEnumValues(axonEx, "", ValenceTypesValues())
+	addEnumValues(axonEx, "", GPLayerTypesValues())
+	addEnumValues(axonEx, "ClampPlus", ClampPlusValues()) // names are trimmed
 	pr.Interp.ImportPackageValues(map[string]map[string]reflect.Value{
-		"github.com/emer/axon/axon": {
-			"LayerParams": reflect.ValueOf((*LayerParams)(nil)),
-			"PathParams":  reflect.ValueOf((*PathParams)(nil)),
-			"LayerSel":    reflect.ValueOf((*LayerSel)(nil)),
-			"LayerSheet":  reflect.ValueOf((*LayerSheet)(nil)),
-			"LayerSheets": reflect.ValueOf((*LayerSheets)(nil)),
-			"PathSel":     reflect.ValueOf((*PathSel)(nil)),
-			"PathSheet":   reflect.ValueOf((*PathSheet)(nil)),
-			"PathSheets":  reflect.ValueOf((*PathSheets)(nil)),
-		},
+		"github.com/emer/axon/axon": axonEx,
 		// mvm binds a pointer as a variable of its element type.
 		"github.com/emer/axon/sim/sim": {
 			"Sim": sim,
@@ -122,6 +133,15 @@ func (pr *Params) Config(layer LayerSheets, path PathSheets, extraSheets, tag st
 	})
 	// The script uses the packages without importing them.
 	pr.Interp.AutoImportPackages()
+}
+
+// addEnumValues adds the given enum values to the interpreter exports m,
+// under their Go constant names: the prefix plus the value string
+// (the prefix is for enums whose strings have it trimmed).
+func addEnumValues[T enums.Enum](m map[string]reflect.Value, prefix string, vals []T) {
+	for _, v := range vals {
+		m[prefix+v.String()] = reflect.ValueOf(v)
+	}
 }
 
 // Name returns name of current set of parameters, including Tag.

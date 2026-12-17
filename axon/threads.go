@@ -11,7 +11,7 @@ import (
 	"sort"
 	"time"
 
-	"cogentcore.org/core/base/timer"
+	"cogentcore.org/core/base/profile"
 	"cogentcore.org/core/gpu"
 )
 
@@ -66,7 +66,7 @@ func (nt *Network) FunTimerStart(fun string) {
 	}
 	ft, ok := nt.FunTimes[fun]
 	if !ok {
-		ft = &timer.Time{}
+		ft = &profile.Time{}
 		nt.FunTimes[fun] = ft
 	}
 	ft.Start()

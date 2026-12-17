@@ -7,7 +7,6 @@
 package axon
 
 import (
-	// "fmt"
 	"cogentcore.org/core/math32"
 )
 

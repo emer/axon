@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"math"
 
-	"cogentcore.org/core/base/timer"
+	"cogentcore.org/core/base/profile"
 	"cogentcore.org/lab/base/randx"
 	"cogentcore.org/lab/patterns"
 	"cogentcore.org/lab/table"
@@ -154,7 +154,7 @@ func TrainNet(net *axon.Network, pats, epcLog *table.Table, epcs int, verbose, g
 	cycPerQtr := 50
 	cycPerStep := 50
 
-	tmr := timer.Time{}
+	tmr := profile.Time{}
 	tmr.Start()
 	for epc := 0; epc < epcs; epc++ {
 		randx.PermuteInts(porder)
