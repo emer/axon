@@ -35,6 +35,14 @@ var (
 // same set of data variables.
 var GPUSystem *gpu.ComputeSystem
 
+// SynapseTracesNBuffs is the number of buffers of the multi-buffer variable
+// SynapseTraces, as many as the GPU device allows, from 6 to 16, set by GPUInit.
+var SynapseTracesNBuffs = 6
+
+// SynapseTracesBufferSize is the number of values in each buffer of the
+// multi-buffer variable SynapseTraces, as many as the GPU device allows, set by GPUInit.
+var SynapseTracesBufferSize = 536870912
+
 // GPUVars is an enum for GPU variables, for specifying what to sync.
 type GPUVars int32 //enums:enum
 
@@ -86,6 +94,9 @@ func GPUInit() {
 	{
 		sy := gpu.NewComputeSystem(gp, "Default")
 		GPUSystem = sy
+		if nb := sy.Device().NBuffs(4, 6, 16, 10, 0); true {
+			SynapseTracesNBuffs, SynapseTracesBufferSize = nb.N, nb.Size
+		}
 		vars := sy.Vars()
 		{
 			sgp := vars.AddGroup(gpu.Storage, "Params")
@@ -143,22 +154,20 @@ func GPUInit() {
 			vr = sgp.Add("PathGBuf", gpu.Int32, 1, gpu.ComputeShader)
 			vr = sgp.Add("PathGSyns", gpu.Float32, 1, gpu.ComputeShader)
 			vr = sgp.Add("Synapses", gpu.Float32, 1, gpu.ComputeShader)
-			vr = sgp.Add("SynapseTraces0", gpu.Float32, 1, gpu.ComputeShader)
-			vr = sgp.Add("SynapseTraces1", gpu.Float32, 1, gpu.ComputeShader)
-			vr = sgp.Add("SynapseTraces2", gpu.Float32, 1, gpu.ComputeShader)
-			vr = sgp.Add("SynapseTraces3", gpu.Float32, 1, gpu.ComputeShader)
-			vr = sgp.Add("SynapseTraces4", gpu.Float32, 1, gpu.ComputeShader)
-			vr = sgp.Add("SynapseTraces5", gpu.Float32, 1, gpu.ComputeShader)
+			for bi := range SynapseTracesNBuffs {
+				vr = sgp.Add(fmt.Sprintf("SynapseTraces%d", bi), gpu.Float32, 1, gpu.ComputeShader)
+			}
+			vr.BindingSkip = 16 - SynapseTracesNBuffs // reserved in the shaders
 			sgp.SetNValues(1)
 		}
 		var pl *gpu.ComputePipeline
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/AdaptGiLayer.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/AdaptGiLayer.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(2, "LayerStates")
 		pl.AddVarUsed(0, "Layers")
 		pl.AddVarUsed(1, "NetworkIxs")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/ApplyExtsNeuron.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/ApplyExtsNeuron.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(2, "Exts")
@@ -166,30 +175,30 @@ func GPUInit() {
 		pl.AddVarUsed(1, "NetworkIxs")
 		pl.AddVarUsed(1, "NeuronIxs")
 		pl.AddVarUsed(2, "Neurons")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/Beta1Neuron.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/Beta1Neuron.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(0, "Layers")
 		pl.AddVarUsed(1, "NetworkIxs")
 		pl.AddVarUsed(1, "NeuronIxs")
 		pl.AddVarUsed(2, "Neurons")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/Beta2Neuron.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/Beta2Neuron.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(0, "Layers")
 		pl.AddVarUsed(1, "NetworkIxs")
 		pl.AddVarUsed(1, "NeuronIxs")
 		pl.AddVarUsed(2, "Neurons")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/BetweenGi.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/BetweenGi.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(0, "Layers")
 		pl.AddVarUsed(1, "NetworkIxs")
 		pl.AddVarUsed(2, "Pools")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/CycleInc.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/CycleInc.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/CycleNeuron.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/CycleNeuron.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(2, "GlobalScalars")
@@ -202,7 +211,7 @@ func GPUInit() {
 		pl.AddVarUsed(2, "Neurons")
 		pl.AddVarUsed(1, "PoolIxs")
 		pl.AddVarUsed(2, "Pools")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/CyclePost.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/CyclePost.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(2, "GlobalScalars")
@@ -212,20 +221,17 @@ func GPUInit() {
 		pl.AddVarUsed(1, "NetworkIxs")
 		pl.AddVarUsed(2, "Pools")
 		pl.AddVarUsed(2, "PoolsInt")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/DWtFromDiSyn.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/DWtFromDiSyn.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(1, "NetworkIxs")
 		pl.AddVarUsed(0, "Paths")
 		pl.AddVarUsed(1, "SynapseIxs")
-		pl.AddVarUsed(3, "SynapseTraces0")
-		pl.AddVarUsed(3, "SynapseTraces1")
-		pl.AddVarUsed(3, "SynapseTraces2")
-		pl.AddVarUsed(3, "SynapseTraces3")
-		pl.AddVarUsed(3, "SynapseTraces4")
-		pl.AddVarUsed(3, "SynapseTraces5")
+		for bi := range SynapseTracesNBuffs {
+			pl.AddVarUsed(3, fmt.Sprintf("SynapseTraces%d", bi))
+		}
 		pl.AddVarUsed(3, "Synapses")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/DWtSubMeanNeuron.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/DWtSubMeanNeuron.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(0, "Layers")
@@ -238,7 +244,7 @@ func GPUInit() {
 		pl.AddVarUsed(1, "RecvPathIxs")
 		pl.AddVarUsed(1, "RecvSynIxs")
 		pl.AddVarUsed(3, "Synapses")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/DWtSyn.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/DWtSyn.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(2, "GlobalScalars")
@@ -248,19 +254,16 @@ func GPUInit() {
 		pl.AddVarUsed(2, "Neurons")
 		pl.AddVarUsed(0, "Paths")
 		pl.AddVarUsed(1, "SynapseIxs")
-		pl.AddVarUsed(3, "SynapseTraces0")
-		pl.AddVarUsed(3, "SynapseTraces1")
-		pl.AddVarUsed(3, "SynapseTraces2")
-		pl.AddVarUsed(3, "SynapseTraces3")
-		pl.AddVarUsed(3, "SynapseTraces4")
-		pl.AddVarUsed(3, "SynapseTraces5")
+		for bi := range SynapseTracesNBuffs {
+			pl.AddVarUsed(3, fmt.Sprintf("SynapseTraces%d", bi))
+		}
 		pl.AddVarUsed(3, "Synapses")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/GPUTestWrite.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/GPUTestWrite.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(1, "NetworkIxs")
 		pl.AddVarUsed(2, "Neurons")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/GatherSpikes.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/GatherSpikes.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(0, "Layers")
@@ -274,14 +277,14 @@ func GPUInit() {
 		pl.AddVarUsed(1, "PoolIxs")
 		pl.AddVarUsed(2, "PoolsInt")
 		pl.AddVarUsed(1, "RecvPathIxs")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/InitGBuffsPath.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/InitGBuffsPath.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(1, "NetworkIxs")
 		pl.AddVarUsed(3, "PathGBuf")
 		pl.AddVarUsed(3, "PathGSyns")
 		pl.AddVarUsed(0, "Paths")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/LayerGi.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/LayerGi.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(2, "LayerStates")
@@ -290,14 +293,14 @@ func GPUInit() {
 		pl.AddVarUsed(1, "PoolIxs")
 		pl.AddVarUsed(2, "Pools")
 		pl.AddVarUsed(2, "PoolsInt")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/MinusPhaseEndNeuron.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/MinusPhaseEndNeuron.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(0, "Layers")
 		pl.AddVarUsed(1, "NetworkIxs")
 		pl.AddVarUsed(1, "NeuronIxs")
 		pl.AddVarUsed(2, "Neurons")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/MinusPhaseEndPool.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/MinusPhaseEndPool.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(2, "LayerStates")
@@ -305,7 +308,7 @@ func GPUInit() {
 		pl.AddVarUsed(1, "NetworkIxs")
 		pl.AddVarUsed(1, "PoolIxs")
 		pl.AddVarUsed(2, "Pools")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/MinusPhasePost.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/MinusPhasePost.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(2, "GlobalScalars")
@@ -315,7 +318,7 @@ func GPUInit() {
 		pl.AddVarUsed(2, "NeuronAvgs")
 		pl.AddVarUsed(2, "Neurons")
 		pl.AddVarUsed(2, "PoolsInt")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/MinusPhaseStartLayer.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/MinusPhaseStartLayer.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(2, "LayerStates")
@@ -327,7 +330,7 @@ func GPUInit() {
 		pl.AddVarUsed(2, "Pools")
 		pl.AddVarUsed(2, "PoolsInt")
 		pl.AddVarUsed(1, "RecvPathIxs")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/MinusPhaseStartNeuron.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/MinusPhaseStartNeuron.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(0, "Layers")
@@ -335,21 +338,21 @@ func GPUInit() {
 		pl.AddVarUsed(2, "NeuronAvgs")
 		pl.AddVarUsed(1, "NeuronIxs")
 		pl.AddVarUsed(2, "Neurons")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/PlusPhaseEndNeuron.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/PlusPhaseEndNeuron.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(0, "Layers")
 		pl.AddVarUsed(1, "NetworkIxs")
 		pl.AddVarUsed(1, "NeuronIxs")
 		pl.AddVarUsed(2, "Neurons")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/PlusPhaseEndPool.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/PlusPhaseEndPool.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(0, "Layers")
 		pl.AddVarUsed(1, "NetworkIxs")
 		pl.AddVarUsed(1, "PoolIxs")
 		pl.AddVarUsed(2, "Pools")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/PlusPhaseEndPost.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/PlusPhaseEndPost.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(2, "GlobalScalars")
@@ -361,24 +364,24 @@ func GPUInit() {
 		pl.AddVarUsed(2, "Neurons")
 		pl.AddVarUsed(2, "Pools")
 		pl.AddVarUsed(2, "PoolsInt")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/PlusPhaseStartContext.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/PlusPhaseStartContext.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/PlusPhaseStartNeuron.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/PlusPhaseStartNeuron.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(0, "Layers")
 		pl.AddVarUsed(1, "NetworkIxs")
 		pl.AddVarUsed(1, "NeuronIxs")
 		pl.AddVarUsed(2, "Neurons")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/PlusPhaseStartPool.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/PlusPhaseStartPool.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(0, "Layers")
 		pl.AddVarUsed(1, "NetworkIxs")
 		pl.AddVarUsed(1, "PoolIxs")
 		pl.AddVarUsed(2, "PoolsInt")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/PoolGi.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/PoolGi.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(2, "LayerStates")
@@ -387,7 +390,7 @@ func GPUInit() {
 		pl.AddVarUsed(1, "PoolIxs")
 		pl.AddVarUsed(2, "Pools")
 		pl.AddVarUsed(2, "PoolsInt")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/SendSpike.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/SendSpike.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(2, "GlobalScalars")
@@ -404,7 +407,7 @@ func GPUInit() {
 		pl.AddVarUsed(2, "Pools")
 		pl.AddVarUsed(1, "SynapseIxs")
 		pl.AddVarUsed(3, "Synapses")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/SlowAdaptLayer.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/SlowAdaptLayer.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(0, "Layers")
@@ -414,7 +417,7 @@ func GPUInit() {
 		pl.AddVarUsed(1, "PoolIxs")
 		pl.AddVarUsed(2, "Pools")
 		pl.AddVarUsed(2, "PoolsInt")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/SlowAdaptNeuron.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/SlowAdaptNeuron.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(0, "Layers")
@@ -426,21 +429,21 @@ func GPUInit() {
 		pl.AddVarUsed(1, "RecvPathIxs")
 		pl.AddVarUsed(1, "RecvSynIxs")
 		pl.AddVarUsed(3, "Synapses")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/SynFailResetSyn.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/SynFailResetSyn.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(1, "NetworkIxs")
 		pl.AddVarUsed(0, "Paths")
 		pl.AddVarUsed(1, "SynapseIxs")
 		pl.AddVarUsed(3, "Synapses")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/SynFailSyn.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/SynFailSyn.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(1, "NetworkIxs")
 		pl.AddVarUsed(0, "Paths")
 		pl.AddVarUsed(1, "SynapseIxs")
 		pl.AddVarUsed(3, "Synapses")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/WtFromDWtLayer.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/WtFromDWtLayer.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(0, "Layers")
@@ -448,7 +451,7 @@ func GPUInit() {
 		pl.AddVarUsed(2, "NeuronAvgs")
 		pl.AddVarUsed(2, "Neurons")
 		pl.AddVarUsed(1, "PoolIxs")
-		pl = gpu.NewComputePipelineShaderFS(shaders, "shaders/WtFromDWtSyn.wgsl", sy)
+		pl = gpu.NewComputePipelineShaderFSEdit(shaders, "shaders/WtFromDWtSyn.wgsl", sy, expandNBuffs)
 		pl.AddVarUsed(0, "TensorStrides")
 		pl.AddVarUsed(2, "Ctx")
 		pl.AddVarUsed(1, "NetworkIxs")
@@ -1997,9 +2000,12 @@ func ToGPU(vars ...GPUVars) {
 			v, _ := syVars.ValueByIndex(3, "Synapses", 0)
 			gpu.SetValueFrom(v, Synapses.Values)
 		case SynapseTracesVar:
-			bsz := 536870904
+			bsz := SynapseTracesBufferSize
 			n := SynapseTraces.Len()
 			nb := int(math.Ceil(float64(n) / float64(bsz)))
+			if nb > SynapseTracesNBuffs {
+				panic(fmt.Sprintf("gosl: SynapseTraces needs %d buffers for its %d values (%d per buffer), but this GPU device allows only %d of them per shader (see SynapseTracesNBuffs, SynapseTracesBufferSize): use fewer values", nb, n, bsz, SynapseTracesNBuffs))
+			}
 			for bi := range nb {
 				v, _ := syVars.ValueByIndex(3, fmt.Sprintf("SynapseTraces%d", bi), 0)
 				st := bsz * bi
@@ -2148,9 +2154,12 @@ func ReadFromGPU(vars ...GPUVars) {
 			v, _ := syVars.ValueByIndex(3, "Synapses", 0)
 			v.GPUToRead(sy.CommandEncoder)
 		case SynapseTracesVar:
-			bsz := 536870904
+			bsz := SynapseTracesBufferSize
 			n := SynapseTraces.Len()
 			nb := int(math.Ceil(float64(n) / float64(bsz)))
+			if nb > SynapseTracesNBuffs {
+				panic(fmt.Sprintf("gosl: SynapseTraces needs %d buffers for its %d values (%d per buffer), but this GPU device allows only %d of them per shader (see SynapseTracesNBuffs, SynapseTracesBufferSize): use fewer values", nb, n, bsz, SynapseTracesNBuffs))
+			}
 			for bi := range nb {
 				v, _ := syVars.ValueByIndex(3, fmt.Sprintf("SynapseTraces%d", bi), 0)
 				v.GPUToRead(sy.CommandEncoder)
@@ -2254,9 +2263,12 @@ func SyncFromGPU(vars ...GPUVars) {
 			v.ReadSync()
 			gpu.ReadToBytes(v, Synapses.Values)
 		case SynapseTracesVar:
-			bsz := 536870904
+			bsz := SynapseTracesBufferSize
 			n := SynapseTraces.Len()
 			nb := int(math.Ceil(float64(n) / float64(bsz)))
+			if nb > SynapseTracesNBuffs {
+				panic(fmt.Sprintf("gosl: SynapseTraces needs %d buffers for its %d values (%d per buffer), but this GPU device allows only %d of them per shader (see SynapseTracesNBuffs, SynapseTracesBufferSize): use fewer values", nb, n, bsz, SynapseTracesNBuffs))
+			}
 			for bi := range nb {
 				v, _ := syVars.ValueByIndex(3, fmt.Sprintf("SynapseTraces%d", bi), 0)
 				v.ReadSync()
@@ -2294,4 +2306,10 @@ func GetNetworkIxs(idx uint32) *NetworkIndexes {
 // so this function call is an equivalent for the CPU.
 func GetCtx(idx uint32) *Context {
 	return &Ctx[idx]
+}
+
+// expandNBuffs expands the template code of the multi-buffer variables
+// in the shaders of GPUSystem, for their numbers of buffers.
+func expandNBuffs(code string) string {
+	return gpu.ExpandNBuffs(code, map[string]gpu.NBuffs{"SynapseTraces": {N: SynapseTracesNBuffs, Size: SynapseTracesBufferSize}})
 }

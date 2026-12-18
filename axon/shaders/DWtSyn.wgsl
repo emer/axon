@@ -25,18 +25,10 @@ var<storage, read_write> GlobalScalars: array<f32>;
 // // PathGBuf is the conductance buffer for accumulating spikes. // Subslices are allocated to each pathway. // Uses int-encoded values for faster GPU atomic integration. // [NPathNeur][Data][MaxDel+1]; NPathNeur = [Layer][RecvPaths][RecvNeurons] 
 @group(3) @binding(2)
 var<storage, read_write> Synapses: array<f32>;
-@group(3) @binding(3)
-var<storage, read_write> SynapseTraces0: array<f32>;
-@group(3) @binding(4)
-var<storage, read_write> SynapseTraces1: array<f32>;
-@group(3) @binding(5)
-var<storage, read_write> SynapseTraces2: array<f32>;
-@group(3) @binding(6)
-var<storage, read_write> SynapseTraces3: array<f32>;
-@group(3) @binding(7)
-var<storage, read_write> SynapseTraces4: array<f32>;
-@group(3) @binding(8)
-var<storage, read_write> SynapseTraces5: array<f32>;
+//gpu:nbuffs SynapseTraces 3
+@group(3) @binding({{binding}})
+var<storage, read_write> SynapseTraces{{bi}}: array<f32>;
+//gpu:end
 
 alias GPUVars = i32;
 
@@ -55,146 +47,62 @@ fn Index3D(s0: u32, s1: u32, s2: u32, i0: u32, i1: u32, i2: u32) -> u32 {
 }
 
 fn SynapseTracesGet(ix: u32) -> f32 {
-	let ii = ix / 536870904;
-	switch ii {
-	case u32(0): {
-		return SynapseTraces0[ix];
+	switch ix / {{SynapseTraces.size}} {
+	//gpu:nbuffs SynapseTraces 0
+	{{case}}: {
+		return SynapseTraces{{bi}}[ix - {{offset}}];
 	}
-	case u32(1): {
-		return SynapseTraces1[ix - 536870904];
-	}
-	case u32(2): {
-		return SynapseTraces2[ix - 1073741808];
-	}
-	case u32(3): {
-		return SynapseTraces3[ix - 1610612712];
-	}
-	case u32(4): {
-		return SynapseTraces4[ix - 2147483616];
-	}
-	default: {
-		return SynapseTraces5[ix - 2684354520];
-	}
+	//gpu:end
 	}
 }
 
 fn SynapseTracesSet(vl: f32, ix: u32) {
-	let ii = ix / 536870904;
-	switch ii {
-	case u32(0): {
-		SynapseTraces0[ix] = vl;
+	switch ix / {{SynapseTraces.size}} {
+	//gpu:nbuffs SynapseTraces 0
+	{{case}}: {
+		SynapseTraces{{bi}}[ix - {{offset}}] = vl;
 	}
-	case u32(1): {
-		SynapseTraces1[ix - 536870904] = vl;
-	}
-	case u32(2): {
-		SynapseTraces2[ix - 1073741808] = vl;
-	}
-	case u32(3): {
-		SynapseTraces3[ix - 1610612712] = vl;
-	}
-	case u32(4): {
-		SynapseTraces4[ix - 2147483616] = vl;
-	}
-	default: {
-		SynapseTraces5[ix - 2684354520] = vl;
-	}
+	//gpu:end
 	}
 }
 
 fn SynapseTracesSetAdd(vl: f32, ix: u32) {
-	let ii = ix / 536870904;
-	switch ii {
-	case u32(0): {
-		SynapseTraces0[ix] += vl;
+	switch ix / {{SynapseTraces.size}} {
+	//gpu:nbuffs SynapseTraces 0
+	{{case}}: {
+		SynapseTraces{{bi}}[ix - {{offset}}] += vl;
 	}
-	case u32(1): {
-		SynapseTraces1[ix - 536870904] += vl;
-	}
-	case u32(2): {
-		SynapseTraces2[ix - 1073741808] += vl;
-	}
-	case u32(3): {
-		SynapseTraces3[ix - 1610612712] += vl;
-	}
-	case u32(4): {
-		SynapseTraces4[ix - 2147483616] += vl;
-	}
-	default: {
-		SynapseTraces5[ix - 2684354520] += vl;
-	}
+	//gpu:end
 	}
 }
 
 fn SynapseTracesSetSub(vl: f32, ix: u32) {
-	let ii = ix / 536870904;
-	switch ii {
-	case u32(0): {
-		SynapseTraces0[ix] -= vl;
+	switch ix / {{SynapseTraces.size}} {
+	//gpu:nbuffs SynapseTraces 0
+	{{case}}: {
+		SynapseTraces{{bi}}[ix - {{offset}}] -= vl;
 	}
-	case u32(1): {
-		SynapseTraces1[ix - 536870904] -= vl;
-	}
-	case u32(2): {
-		SynapseTraces2[ix - 1073741808] -= vl;
-	}
-	case u32(3): {
-		SynapseTraces3[ix - 1610612712] -= vl;
-	}
-	case u32(4): {
-		SynapseTraces4[ix - 2147483616] -= vl;
-	}
-	default: {
-		SynapseTraces5[ix - 2684354520] -= vl;
-	}
+	//gpu:end
 	}
 }
 
 fn SynapseTracesSetMul(vl: f32, ix: u32) {
-	let ii = ix / 536870904;
-	switch ii {
-	case u32(0): {
-		SynapseTraces0[ix] *= vl;
+	switch ix / {{SynapseTraces.size}} {
+	//gpu:nbuffs SynapseTraces 0
+	{{case}}: {
+		SynapseTraces{{bi}}[ix - {{offset}}] *= vl;
 	}
-	case u32(1): {
-		SynapseTraces1[ix - 536870904] *= vl;
-	}
-	case u32(2): {
-		SynapseTraces2[ix - 1073741808] *= vl;
-	}
-	case u32(3): {
-		SynapseTraces3[ix - 1610612712] *= vl;
-	}
-	case u32(4): {
-		SynapseTraces4[ix - 2147483616] *= vl;
-	}
-	default: {
-		SynapseTraces5[ix - 2684354520] *= vl;
-	}
+	//gpu:end
 	}
 }
 
 fn SynapseTracesSetDiv(vl: f32, ix: u32) {
-	let ii = ix / 536870904;
-	switch ii {
-	case u32(0): {
-		SynapseTraces0[ix] /= vl;
+	switch ix / {{SynapseTraces.size}} {
+	//gpu:nbuffs SynapseTraces 0
+	{{case}}: {
+		SynapseTraces{{bi}}[ix - {{offset}}] /= vl;
 	}
-	case u32(1): {
-		SynapseTraces1[ix - 536870904] /= vl;
-	}
-	case u32(2): {
-		SynapseTraces2[ix - 1073741808] /= vl;
-	}
-	case u32(3): {
-		SynapseTraces3[ix - 1610612712] /= vl;
-	}
-	case u32(4): {
-		SynapseTraces4[ix - 2147483616] /= vl;
-	}
-	default: {
-		SynapseTraces5[ix - 2684354520] /= vl;
-	}
+	//gpu:end
 	}
 }
 
