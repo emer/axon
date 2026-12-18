@@ -3,8 +3,8 @@ module github.com/emer/axon/v2
 go 1.27.0
 
 require (
-	cogentcore.org/core v0.5.65
-	cogentcore.org/lab v0.2.30
+	cogentcore.org/core v0.5.67
+	cogentcore.org/lab v0.2.31
 	github.com/cogentcore/mvm v0.0.0-20261128220831-b69c3e55c816
 	github.com/emer/emergent/v2 v2.0.9
 	github.com/emer/v1vision v0.9.1
@@ -18,7 +18,7 @@ require (
 	github.com/Bios-Marcel/wastebasket/v2 v2.0.3 // indirect
 	github.com/BurntSushi/toml v1.6.0 // indirect
 	github.com/adrg/strutil v0.3.1 // indirect
-	github.com/alecthomas/chroma/v3 v3.1.0 // indirect
+	github.com/alecthomas/chroma/v3 v3.1.1 // indirect
 	github.com/andybalholm/cascadia v1.3.3 // indirect
 	github.com/anthonynsimon/bild v0.14.0 // indirect
 	github.com/asticode/go-astiav v0.43.0 // indirect
