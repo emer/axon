@@ -14,7 +14,7 @@ const (
 
 var AllConditions = map[string]*Condition{
 	"PosAcq_A100": {
-		Desc:       "Standard positive valence acquisition: A = 100%",
+		Doc:        "Standard positive valence acquisition: A = 100%",
 		Block:      "PosAcq_A100",
 		FixedProb:  true,
 		NBlocks:    DefBlocks,
@@ -22,7 +22,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosAcq_A100_Blk10": {
-		Desc:       "Standard positive valence acquisition: A = 100% -- 10 blocks",
+		Doc:        "Standard positive valence acquisition: A = 100% -- 10 blocks",
 		Block:      "PosAcq_A100",
 		FixedProb:  true,
 		NBlocks:    10,
@@ -30,7 +30,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosAcq_A100_Blk20": {
-		Desc:       "Standard positive valence acquisition: A = 100% -- 20 blocks",
+		Doc:        "Standard positive valence acquisition: A = 100% -- 20 blocks",
 		Block:      "PosAcq_A100",
 		FixedProb:  true,
 		NBlocks:    20,
@@ -38,7 +38,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosAcq_A100B50": {
-		Desc:       "Standard positive valence acquisition: A = 100%, B = 50%",
+		Doc:        "Standard positive valence acquisition: A = 100%, B = 50%",
 		Block:      "PosAcq_A100B50",
 		FixedProb:  true,
 		NBlocks:    DefBlocks,
@@ -46,7 +46,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosAcq_A50": {
-		Desc:       "Positive valence acquisition: A = 50%",
+		Doc:        "Positive valence acquisition: A = 50%",
 		Block:      "PosAcq_A50",
 		FixedProb:  true,
 		NBlocks:    DefBlocks,
@@ -54,7 +54,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosAcq_A50_Blk10": {
-		Desc:       "Positive valence acquisition: A = 50% -- 10 blocks",
+		Doc:        "Positive valence acquisition: A = 50% -- 10 blocks",
 		Block:      "PosAcq_A50",
 		FixedProb:  true,
 		NBlocks:    10,
@@ -62,7 +62,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosAcq_A50_Blk20": {
-		Desc:       "Positive valence acquisition: A = 50% -- 20 blocks",
+		Doc:        "Positive valence acquisition: A = 50% -- 20 blocks",
 		Block:      "PosAcq_A50",
 		FixedProb:  true,
 		NBlocks:    20,
@@ -70,7 +70,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"US0": {
-		Desc:       "No US at all",
+		Doc:        "No US at all",
 		Block:      "US0",
 		FixedProb:  true,
 		NBlocks:    DefBlocks,
@@ -78,7 +78,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosAcq_A100B100": {
-		Desc:       "Positive valence acquisition: A_R_Pos, B at 100%",
+		Doc:        "Positive valence acquisition: A_R_Pos, B at 100%",
 		Block:      "PosAcq_A100B100",
 		FixedProb:  true,
 		NBlocks:    DefBlocks,
@@ -86,7 +86,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosAcqEarlyUS_test": {
-		Desc:       "Testing session: after pos_acq trng, deliver US early or late",
+		Doc:        "Testing session: after pos_acq trng, deliver US early or late",
 		Block:      "PosAcqEarlyUS_test",
 		FixedProb:  true,
 		NBlocks:    5,
@@ -94,7 +94,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"PosAcq_A100B25": {
-		Desc:       "Positive valence acquisition: A_R_Pos 100%, B at 25%",
+		Doc:        "Positive valence acquisition: A_R_Pos 100%, B at 25%",
 		Block:      "PosAcq_A100B25",
 		FixedProb:  true,
 		NBlocks:    DefBlocks,
@@ -102,7 +102,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosAcq_A100B0": {
-		Desc:       "Positive valence acquisition: A_R_Pos 100%, B at 0%",
+		Doc:        "Positive valence acquisition: A_R_Pos 100%, B at 0%",
 		Block:      "PosAcq_A100B0",
 		FixedProb:  true,
 		NBlocks:    DefBlocks,
@@ -110,7 +110,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosExt_A0": {
-		Desc:       "Pavlovian extinction: A_NR_Pos, A = 0%",
+		Doc:        "Pavlovian extinction: A_NR_Pos, A = 0%",
 		Block:      "PosExt_A0",
 		FixedProb:  false,
 		NBlocks:    DefBlocks,
@@ -118,7 +118,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosExt_A0_Blk10": {
-		Desc:       "Pavlovian extinction: A_NR_Pos, A = 0% -- 10 blocks",
+		Doc:        "Pavlovian extinction: A_NR_Pos, A = 0% -- 10 blocks",
 		Block:      "PosExt_A0",
 		FixedProb:  false,
 		NBlocks:    10,
@@ -126,7 +126,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosExt_A0_Blk20": {
-		Desc:       "Pavlovian extinction: A_NR_Pos, A = 0% -- 20 blocks",
+		Doc:        "Pavlovian extinction: A_NR_Pos, A = 0% -- 20 blocks",
 		Block:      "PosExt_A0",
 		FixedProb:  false,
 		NBlocks:    20,
@@ -134,7 +134,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosExt_A0B0": {
-		Desc:       "Pavlovian extinction: A_NR_Pos, B_NR_Pos",
+		Doc:        "Pavlovian extinction: A_NR_Pos, B_NR_Pos",
 		Block:      "PosExt_A0B0",
 		FixedProb:  false,
 		NBlocks:    DefBlocks,
@@ -142,7 +142,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"NegAcq_D100": {
-		Desc:       "Pavlovian conditioning w/ negatively valenced US: D_R_NEG",
+		Doc:        "Pavlovian conditioning w/ negatively valenced US: D_R_NEG",
 		Block:      "NegAcq_D100",
 		FixedProb:  false,
 		NBlocks:    DefBlocks,
@@ -150,7 +150,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"NegAcq_D100E25": {
-		Desc:       "Pavlovian conditioning w/ negatively valenced US: D_R_NEG, E 25%",
+		Doc:        "Pavlovian conditioning w/ negatively valenced US: D_R_NEG, E 25%",
 		Block:      "NegAcq_D100E25",
 		FixedProb:  false,
 		NBlocks:    DefBlocks,
@@ -158,7 +158,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"NegExt_D0": {
-		Desc:       "Pavlovian conditioning w/ negatively valenced US: A_R_NEG",
+		Doc:        "Pavlovian conditioning w/ negatively valenced US: A_R_NEG",
 		Block:      "NegExt_D0",
 		FixedProb:  false,
 		NBlocks:    DefBlocks,
@@ -166,7 +166,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"NegExt_D0E0": {
-		Desc:       "Pavlovian conditioning w/ negatively valenced US: A_R_NEG",
+		Doc:        "Pavlovian conditioning w/ negatively valenced US: A_R_NEG",
 		Block:      "NegExt_D0E0",
 		FixedProb:  false,
 		NBlocks:    DefBlocks,
@@ -174,7 +174,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosAcqPreSecondOrder": {
-		Desc:       "Positive valence acquisition: A_R_Pos, B at 50%",
+		Doc:        "Positive valence acquisition: A_R_Pos, B at 50%",
 		Block:      "PosAcqPreSecondOrder",
 		FixedProb:  true,
 		NBlocks:    DefBlocks,
@@ -182,7 +182,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosReAcq_A100B50": {
-		Desc:       "Positive valence acquisition: A_R_Pos, B at 50% reinf, tags further learning as reacq",
+		Doc:        "Positive valence acquisition: A_R_Pos, B at 50% reinf, tags further learning as reacq",
 		Block:      "PosReAcq_A100B50",
 		FixedProb:  true,
 		NBlocks:    DefBlocks,
@@ -190,7 +190,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosReAcq_A100": {
-		Desc:       "Positive valence acquisition: A_R_Pos, tags further learning as reacq",
+		Doc:        "Positive valence acquisition: A_R_Pos, tags further learning as reacq",
 		Block:      "PosReAcq_A100",
 		FixedProb:  true,
 		NBlocks:    DefBlocks,
@@ -198,7 +198,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosAcq_cxA": {
-		Desc:       "Positive valence acquisition: A_R_Pos, A_R_Pos_omit trials, interleaved",
+		Doc:        "Positive valence acquisition: A_R_Pos, A_R_Pos_omit trials, interleaved",
 		Block:      "PosAcq_cxA",
 		FixedProb:  false,
 		NBlocks:    10,
@@ -206,7 +206,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"PosExtinct_cxB": {
-		Desc:       "Positive valence acquisition: A_R_Pos, A_R_Pos_omit trials, interleaved",
+		Doc:        "Positive valence acquisition: A_R_Pos, A_R_Pos_omit trials, interleaved",
 		Block:      "PosExtinct_cxB",
 		FixedProb:  false,
 		NBlocks:    25,
@@ -214,7 +214,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"PosAcqOmit": {
-		Desc:       "Positive valence acquisition: A_R_Pos, A_NR_Pos trials, interleaved",
+		Doc:        "Positive valence acquisition: A_R_Pos, A_NR_Pos trials, interleaved",
 		Block:      "PosAcqOmit",
 		FixedProb:  false,
 		NBlocks:    10,
@@ -222,7 +222,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosRenewal_cxA": {
-		Desc:       "Positive valence acquisition: A_R_Pos, A_R_Pos_omit trials, interleaved",
+		Doc:        "Positive valence acquisition: A_R_Pos, A_R_Pos_omit trials, interleaved",
 		Block:      "PosRenewal_cxA",
 		FixedProb:  false,
 		NBlocks:    1,
@@ -230,7 +230,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"PosBlocking_A_train": {
-		Desc:       "Blocking experiment",
+		Doc:        "Blocking experiment",
 		Block:      "PosBlocking_A_train",
 		FixedProb:  false,
 		NBlocks:    20,
@@ -238,7 +238,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"PosBlocking": {
-		Desc:       "Blocking experiment",
+		Doc:        "Blocking experiment",
 		Block:      "PosBlocking",
 		FixedProb:  false,
 		NBlocks:    20,
@@ -246,7 +246,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"PosBlocking_test": {
-		Desc:       "Blocking experiment",
+		Doc:        "Blocking experiment",
 		Block:      "PosBlocking_test",
 		FixedProb:  false,
 		NBlocks:    25,
@@ -254,7 +254,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"PosBlocking2_test": {
-		Desc:       "Blocking experiment",
+		Doc:        "Blocking experiment",
 		Block:      "PosBlocking2_test",
 		FixedProb:  false,
 		NBlocks:    25,
@@ -262,7 +262,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"NegBlocking_E_train": {
-		Desc:       "Blocking experiment",
+		Doc:        "Blocking experiment",
 		Block:      "NegBlocking_E_train",
 		FixedProb:  false,
 		NBlocks:    300,
@@ -270,7 +270,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"NegBlocking": {
-		Desc:       "Blocking experiment",
+		Doc:        "Blocking experiment",
 		Block:      "NegBlocking",
 		FixedProb:  false,
 		NBlocks:    200,
@@ -278,7 +278,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"NegBlocking_test": {
-		Desc:       "Blocking experiment",
+		Doc:        "Blocking experiment",
 		Block:      "NegBlocking_test",
 		FixedProb:  false,
 		NBlocks:    25,
@@ -286,7 +286,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"PosAcqMag": {
-		Desc:       "Magnitude experiment",
+		Doc:        "Magnitude experiment",
 		Block:      "PosAcqMagnitude",
 		FixedProb:  false,
 		NBlocks:    DefBlocks,
@@ -294,7 +294,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"PosSumAcq": {
-		Desc:       "Conditioned Inhibition - A+, C+",
+		Doc:        "Conditioned Inhibition - A+, C+",
 		Block:      "PosSumAcq",
 		FixedProb:  false,
 		NBlocks:    450,
@@ -302,7 +302,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"PosSumCondInhib": {
-		Desc:       "Conditioned Inhibition - AX-, A+",
+		Doc:        "Conditioned Inhibition - AX-, A+",
 		Block:      "PosCondInhib_BY",
 		FixedProb:  false,
 		NBlocks:    300,
@@ -310,7 +310,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"PosSum_test": {
-		Desc:       "Conditioned Inhibition Summation Test",
+		Doc:        "Conditioned Inhibition Summation Test",
 		Block:      "PosSumCondInhib_test",
 		FixedProb:  false,
 		NBlocks:    5,
@@ -318,7 +318,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"NegSumAcq": {
-		Desc:       "Conditioned Inhibition - D-, E-",
+		Doc:        "Conditioned Inhibition - D-, E-",
 		Block:      "NegSumAcq",
 		FixedProb:  false,
 		NBlocks:    DefBlocks,
@@ -326,7 +326,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"NegSumCondInhib": {
-		Desc:       "Conditioned Inhibition - DU, D-",
+		Doc:        "Conditioned Inhibition - DU, D-",
 		Block:      "NegCondInhib_FV",
 		FixedProb:  false,
 		NBlocks:    100,
@@ -334,7 +334,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"NegSum_test": {
-		Desc:       "Conditioned Inhibition Summation Test",
+		Doc:        "Conditioned Inhibition Summation Test",
 		Block:      "NegSumCondInhib_test",
 		FixedProb:  false,
 		NBlocks:    5,
@@ -342,7 +342,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"Unblocking_train": {
-		Desc:       "A+++,B+++,C+",
+		Doc:        "A+++,B+++,C+",
 		Block:      "Unblocking_train",
 		FixedProb:  false,
 		NBlocks:    DefBlocks,
@@ -350,7 +350,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"UnblockingValue": {
-		Desc:       "AX+++,CZ+++",
+		Doc:        "AX+++,CZ+++",
 		Block:      "UnblockingValue",
 		FixedProb:  false,
 		NBlocks:    25,
@@ -358,7 +358,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"UnblockingValue_test": {
-		Desc:       "A,X,C,Z",
+		Doc:        "A,X,C,Z",
 		Block:      "UnblockingValue_test",
 		FixedProb:  false,
 		NBlocks:    5,
@@ -366,7 +366,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"Unblocking_trainUS": {
-		Desc:       "A+++ (water) ,B+++ (food)",
+		Doc:        "A+++ (water) ,B+++ (food)",
 		Block:      "Unblocking_trainUS",
 		FixedProb:  false,
 		NBlocks:    DefBlocks,
@@ -374,7 +374,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"UnblockingIdentity": {
-		Desc:       "AX+++(water),BY+++(water)",
+		Doc:        "AX+++(water),BY+++(water)",
 		Block:      "UnblockingIdentity",
 		FixedProb:  false,
 		NBlocks:    DefBlocks / 2,
@@ -382,7 +382,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"UnblockingIdentity_test": {
-		Desc:       "A,X,B,Y",
+		Doc:        "A,X,B,Y",
 		Block:      "UnblockingIdentity_test",
 		FixedProb:  false,
 		NBlocks:    5,
@@ -390,7 +390,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"PosAcqMagChange": {
-		Desc:       "Magnitude experiment",
+		Doc:        "Magnitude experiment",
 		Block:      "PosAcqMagnitudeChange",
 		FixedProb:  false,
 		NBlocks:    DefBlocks,
@@ -398,7 +398,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"NegAcqMag": {
-		Desc:       "Magnitude experiment",
+		Doc:        "Magnitude experiment",
 		Block:      "NegAcqMagnitude",
 		FixedProb:  false,
 		NBlocks:    51,
@@ -406,7 +406,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"NegAcqMagChange": {
-		Desc:       "Magnitude experiment",
+		Doc:        "Magnitude experiment",
 		Block:      "NegAcqMagnitudeChange",
 		FixedProb:  false,
 		NBlocks:    DefBlocks,
@@ -414,7 +414,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"Overexpect_train": {
-		Desc:       "Overexpectation training (A+, B+, C+, X+, Y-)",
+		Doc:        "Overexpectation training (A+, B+, C+, X+, Y-)",
 		Block:      "Overexpectation_train",
 		FixedProb:  false,
 		NBlocks:    150,
@@ -422,7 +422,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"OverexpectCompound": {
-		Desc:       "Overexpectation compound training (AX+, BY-, CX+, X+, Y-)",
+		Doc:        "Overexpectation compound training (AX+, BY-, CX+, X+, Y-)",
 		Block:      "OverexpectationCompound",
 		FixedProb:  false,
 		NBlocks:    150,
@@ -430,7 +430,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"Overexpect_test": {
-		Desc:       "Overexpectation test ( A-, B-, C-, X-)",
+		Doc:        "Overexpectation test ( A-, B-, C-, X-)",
 		Block:      "Overexpectation_test",
 		FixedProb:  false,
 		NBlocks:    5,
@@ -438,7 +438,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"PosNeg": {
-		Desc:       "Positive negative test - W equally reinforced with reward + punishment",
+		Doc:        "Positive negative test - W equally reinforced with reward + punishment",
 		Block:      "PosNeg",
 		FixedProb:  false,
 		NBlocks:    150,
@@ -446,7 +446,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"PosOrNegAcq": {
-		Desc:       "Positive negative acquisition - with reward or punishment on interleaved trials according to user-set probabilities",
+		Doc:        "Positive negative acquisition - with reward or punishment on interleaved trials according to user-set probabilities",
 		Block:      "PosOrNegAcq",
 		FixedProb:  false,
 		NBlocks:    150,
@@ -454,7 +454,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"NegCondInh": {
-		Desc:       "condition inhibition w/ negatively valenced US: CZ_NR_NEG, C_R_NEG interleaved; i.e.,  Z = security signal",
+		Doc:        "condition inhibition w/ negatively valenced US: CZ_NR_NEG, C_R_NEG interleaved; i.e.,  Z = security signal",
 		Block:      "NegCondInhib",
 		FixedProb:  false,
 		NBlocks:    75,
@@ -462,7 +462,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"NegCondInh_test": {
-		Desc:       "condition inhibition w/ negatively valenced US: CZ_NR_NEG, C_R_NEG interleaved; i.e.,  Z = security signal",
+		Doc:        "condition inhibition w/ negatively valenced US: CZ_NR_NEG, C_R_NEG interleaved; i.e.,  Z = security signal",
 		Block:      "NegCondInhib_test",
 		FixedProb:  false,
 		NBlocks:    5,
@@ -470,7 +470,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    false,
 	},
 	"PosCondInhib": {
-		Desc:       "conditioned inhibition training: AX_NR_Pos, A_R_Pos interleaved",
+		Doc:        "conditioned inhibition training: AX_NR_Pos, A_R_Pos interleaved",
 		Block:      "PosCondInhib",
 		FixedProb:  false,
 		NBlocks:    10,
@@ -478,7 +478,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosSecondOrderCond": {
-		Desc:       "second order conditioning training: AB_NR_Pos, A_R_Pos interleaved; A = 1st order, F = 2nd order CS",
+		Doc:        "second order conditioning training: AB_NR_Pos, A_R_Pos interleaved; A = 1st order, F = 2nd order CS",
 		Block:      "PosSecondOrderCond",
 		FixedProb:  false,
 		NBlocks:    10,
@@ -486,7 +486,7 @@ var AllConditions = map[string]*Condition{
 		Permute:    true,
 	},
 	"PosCondInhib_test": {
-		Desc:       "Testing session: A_NR_Pos, AX_NR_Pos, and X_NR_Pos cases",
+		Doc:        "Testing session: A_NR_Pos, AX_NR_Pos, and X_NR_Pos cases",
 		Block:      "PosCondInhib_test",
 		FixedProb:  false,
 		NBlocks:    5,

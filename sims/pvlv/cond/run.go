@@ -11,7 +11,7 @@ type Run struct {
 	Name string
 
 	// Description
-	Desc string
+	Doc string
 
 	// name of condition for weights file to load prior to starting -- allows faster testing but weights may be out of date
 	Weights string

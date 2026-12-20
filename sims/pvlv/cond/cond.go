@@ -11,7 +11,7 @@ type Condition struct {
 	Name string
 
 	// description of this configuration
-	Desc string
+	Doc string
 
 	// mix of trial types per block to run -- must be listed in AllBlocks
 	Block string

@@ -19,7 +19,7 @@ AllRuns (in `runs_all.go`) contains this case:
 ```Go
 	"PosAcqExt_A100_A0": {
 		Name:  "PosAcq",
-		Desc:  "Standard positive valence acquisition: A = 100%, then extinction A0",
+		Doc:   "Standard positive valence acquisition: A = 100%, then extinction A0",
 		Cond1: "PosAcq_A100",
 		Cond2: "PosExt_A0",
 	},
@@ -30,7 +30,7 @@ Which references these cases in AllConditions (`conds_all.go`):
 ```Go
 	"PosAcq_A100": {
 		Name:       "PosAcq_A100",
-		Desc:       "Standard positive valence acquisition: A = 100%",
+		Doc:        "Standard positive valence acquisition: A = 100%",
 		Block:      "PosAcq_A100",
 		FixedProb:  true,
 		NBlocks:    51,
@@ -39,7 +39,7 @@ Which references these cases in AllConditions (`conds_all.go`):
 	},
 	"PosExt_A0": {
 		Name:       "PosExt_A0",
-		Desc:       "Pavlovian extinction: A_NR_Pos, A = 0%",
+		Doc:        "Pavlovian extinction: A_NR_Pos, A = 0%",
 		Block:      "PosExt_A0",
 		FixedProb:  false,
 		NBlocks:    50,

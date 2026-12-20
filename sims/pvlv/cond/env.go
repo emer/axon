@@ -121,7 +121,7 @@ func (ev *CondEnv) Init(ridx int) {
 	randx.InitSysRand(&ev.Rand, ev.RunRandSeed*(int64(ridx)+1))
 	run := AllRuns[ev.RunName]
 	ev.CurRun = *run
-	ev.RunDesc = run.Desc
+	ev.RunDesc = run.Doc
 	ev.Run.Set(ridx)
 	ev.Condition.Init()
 	ev.Condition.Max = run.NConds()
@@ -138,7 +138,7 @@ func (ev *CondEnv) InitCond() {
 	run.Name = ev.RunName
 	cnm, cond := run.Cond(ev.Condition.Cur)
 	ev.CondName = cnm
-	ev.CondDesc = cond.Desc
+	ev.CondDesc = cond.Doc
 	ev.Block.Init()
 	ev.Block.Max = cond.NBlocks
 	ev.Sequence.Init()
