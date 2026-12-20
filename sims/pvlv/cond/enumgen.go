@@ -17,7 +17,7 @@ const ValenceN Valence = 2
 
 var _ValenceValueMap = map[string]Valence{`Pos`: 0, `Neg`: 1}
 
-var _ValenceDescMap = map[Valence]string{0: ``, 1: ``}
+var _ValenceDocMap = map[Valence]string{0: ``, 1: ``}
 
 var _ValenceMap = map[Valence]string{0: `Pos`, 1: `Neg`}
 
@@ -36,8 +36,8 @@ func (i Valence) Int64() int64 { return int64(i) }
 // SetInt64 sets the Valence value from an int64.
 func (i *Valence) SetInt64(in int64) { *i = Valence(in) }
 
-// Desc returns the description of the Valence value.
-func (i Valence) Desc() string { return enums.Desc(i, _ValenceDescMap) }
+// Doc returns the description of the Valence value.
+func (i Valence) Doc() string { return enums.Doc(i, _ValenceDocMap) }
 
 // ValenceValues returns all possible values for the type Valence.
 func ValenceValues() []Valence { return _ValenceValues }
@@ -62,7 +62,7 @@ const TickTypesN TickTypes = 5
 
 var _TickTypesValueMap = map[string]TickTypes{`Pre`: 0, `CS`: 1, `Maint`: 2, `US`: 3, `Post`: 4}
 
-var _TickTypesDescMap = map[TickTypes]string{0: `Pre is before the CS`, 1: `CS is CS onset`, 2: `Maint is after CS before US`, 3: `US is the US`, 4: `Post is after the US`}
+var _TickTypesDocMap = map[TickTypes]string{0: `Pre is before the CS`, 1: `CS is CS onset`, 2: `Maint is after CS before US`, 3: `US is the US`, 4: `Post is after the US`}
 
 var _TickTypesMap = map[TickTypes]string{0: `Pre`, 1: `CS`, 2: `Maint`, 3: `US`, 4: `Post`}
 
@@ -81,8 +81,8 @@ func (i TickTypes) Int64() int64 { return int64(i) }
 // SetInt64 sets the TickTypes value from an int64.
 func (i *TickTypes) SetInt64(in int64) { *i = TickTypes(in) }
 
-// Desc returns the description of the TickTypes value.
-func (i TickTypes) Desc() string { return enums.Desc(i, _TickTypesDescMap) }
+// Doc returns the description of the TickTypes value.
+func (i TickTypes) Doc() string { return enums.Doc(i, _TickTypesDocMap) }
 
 // TickTypesValues returns all possible values for the type TickTypes.
 func TickTypesValues() []TickTypes { return _TickTypesValues }

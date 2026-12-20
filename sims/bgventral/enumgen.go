@@ -17,7 +17,7 @@ const ModesN Modes = 2
 
 var _ModesValueMap = map[string]Modes{`Train`: 0, `Test`: 1}
 
-var _ModesDescMap = map[Modes]string{0: ``, 1: ``}
+var _ModesDocMap = map[Modes]string{0: ``, 1: ``}
 
 var _ModesMap = map[Modes]string{0: `Train`, 1: `Test`}
 
@@ -34,8 +34,8 @@ func (i Modes) Int64() int64 { return int64(i) }
 // SetInt64 sets the Modes value from an int64.
 func (i *Modes) SetInt64(in int64) { *i = Modes(in) }
 
-// Desc returns the description of the Modes value.
-func (i Modes) Desc() string { return enums.Desc(i, _ModesDescMap) }
+// Doc returns the description of the Modes value.
+func (i Modes) Doc() string { return enums.Doc(i, _ModesDocMap) }
 
 // ModesValues returns all possible values for the type Modes.
 func ModesValues() []Modes { return _ModesValues }
@@ -60,7 +60,7 @@ const LevelsN Levels = 5
 
 var _LevelsValueMap = map[string]Levels{`Cycle`: 0, `Theta`: 1, `Trial`: 2, `Epoch`: 3, `Run`: 4}
 
-var _LevelsDescMap = map[Levels]string{0: ``, 1: ``, 2: ``, 3: ``, 4: ``}
+var _LevelsDocMap = map[Levels]string{0: ``, 1: ``, 2: ``, 3: ``, 4: ``}
 
 var _LevelsMap = map[Levels]string{0: `Cycle`, 1: `Theta`, 2: `Trial`, 3: `Epoch`, 4: `Run`}
 
@@ -77,8 +77,8 @@ func (i Levels) Int64() int64 { return int64(i) }
 // SetInt64 sets the Levels value from an int64.
 func (i *Levels) SetInt64(in int64) { *i = Levels(in) }
 
-// Desc returns the description of the Levels value.
-func (i Levels) Desc() string { return enums.Desc(i, _LevelsDescMap) }
+// Doc returns the description of the Levels value.
+func (i Levels) Doc() string { return enums.Doc(i, _LevelsDocMap) }
 
 // LevelsValues returns all possible values for the type Levels.
 func LevelsValues() []Levels { return _LevelsValues }

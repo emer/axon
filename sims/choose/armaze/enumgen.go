@@ -17,7 +17,7 @@ const ActionsN Actions = 5
 
 var _ActionsValueMap = map[string]Actions{`Forward`: 0, `Left`: 1, `Right`: 2, `Consume`: 3, `None`: 4}
 
-var _ActionsDescMap = map[Actions]string{0: ``, 1: ``, 2: ``, 3: ``, 4: ``}
+var _ActionsDocMap = map[Actions]string{0: ``, 1: ``, 2: ``, 3: ``, 4: ``}
 
 var _ActionsMap = map[Actions]string{0: `Forward`, 1: `Left`, 2: `Right`, 3: `Consume`, 4: `None`}
 
@@ -36,8 +36,8 @@ func (i Actions) Int64() int64 { return int64(i) }
 // SetInt64 sets the Actions value from an int64.
 func (i *Actions) SetInt64(in int64) { *i = Actions(in) }
 
-// Desc returns the description of the Actions value.
-func (i Actions) Desc() string { return enums.Desc(i, _ActionsDescMap) }
+// Doc returns the description of the Actions value.
+func (i Actions) Doc() string { return enums.Doc(i, _ActionsDocMap) }
 
 // ActionsValues returns all possible values for the type Actions.
 func ActionsValues() []Actions { return _ActionsValues }
@@ -62,7 +62,7 @@ const ParadigmsN Paradigms = 2
 
 var _ParadigmsValueMap = map[string]Paradigms{`GroupGoodBad`: 0, `GroupRisk`: 1}
 
-var _ParadigmsDescMap = map[Paradigms]string{0: `GroupGoodBad allocates Arms into 2 groups, with first group unambiguously Good and the second Bad, using the Min, Max values of each Range parameter: Length, Effort, USMag, USProb. Good has Min cost, Max US, and opposite for Bad. This also aligns with the ordering of USs, such that negative USs are last.`, 1: `GroupRisk allocates Arms into 2 groups with conflicting Cost and Benefit tradeoffs, with the first group having Min cost and Min US, and the second group having Max cost and Max US.`}
+var _ParadigmsDocMap = map[Paradigms]string{0: `GroupGoodBad allocates Arms into 2 groups, with first group unambiguously Good and the second Bad, using the Min, Max values of each Range parameter: Length, Effort, USMag, USProb. Good has Min cost, Max US, and opposite for Bad. This also aligns with the ordering of USs, such that negative USs are last.`, 1: `GroupRisk allocates Arms into 2 groups with conflicting Cost and Benefit tradeoffs, with the first group having Min cost and Min US, and the second group having Max cost and Max US.`}
 
 var _ParadigmsMap = map[Paradigms]string{0: `GroupGoodBad`, 1: `GroupRisk`}
 
@@ -81,8 +81,8 @@ func (i Paradigms) Int64() int64 { return int64(i) }
 // SetInt64 sets the Paradigms value from an int64.
 func (i *Paradigms) SetInt64(in int64) { *i = Paradigms(in) }
 
-// Desc returns the description of the Paradigms value.
-func (i Paradigms) Desc() string { return enums.Desc(i, _ParadigmsDescMap) }
+// Doc returns the description of the Paradigms value.
+func (i Paradigms) Doc() string { return enums.Doc(i, _ParadigmsDocMap) }
 
 // ParadigmsValues returns all possible values for the type Paradigms.
 func ParadigmsValues() []Paradigms { return _ParadigmsValues }
@@ -109,7 +109,7 @@ const TraceStatesN TraceStates = 8
 
 var _TraceStatesValueMap = map[string]TraceStates{`TrSearching`: 0, `TrDeciding`: 1, `TrJustEngaged`: 2, `TrApproaching`: 3, `TrConsuming`: 4, `TrRewarded`: 5, `TrGiveUp`: 6, `TrBumping`: 7}
 
-var _TraceStatesDescMap = map[TraceStates]string{0: `Searching is not yet goal engaged, looking for a goal`, 1: `Deciding is having some partial gating but not in time for action`, 2: `JustEngaged means just decided to engage in a goal`, 3: `Approaching is goal engaged, approaching the goal`, 4: `Consuming is consuming the US, first step (prior to getting reward, step1)`, 5: `Rewarded is just received reward from a US`, 6: `GiveUp is when goal is abandoned`, 7: `Bumping is bumping into a wall`}
+var _TraceStatesDocMap = map[TraceStates]string{0: `Searching is not yet goal engaged, looking for a goal`, 1: `Deciding is having some partial gating but not in time for action`, 2: `JustEngaged means just decided to engage in a goal`, 3: `Approaching is goal engaged, approaching the goal`, 4: `Consuming is consuming the US, first step (prior to getting reward, step1)`, 5: `Rewarded is just received reward from a US`, 6: `GiveUp is when goal is abandoned`, 7: `Bumping is bumping into a wall`}
 
 var _TraceStatesMap = map[TraceStates]string{0: `TrSearching`, 1: `TrDeciding`, 2: `TrJustEngaged`, 3: `TrApproaching`, 4: `TrConsuming`, 5: `TrRewarded`, 6: `TrGiveUp`, 7: `TrBumping`}
 
@@ -128,8 +128,8 @@ func (i TraceStates) Int64() int64 { return int64(i) }
 // SetInt64 sets the TraceStates value from an int64.
 func (i *TraceStates) SetInt64(in int64) { *i = TraceStates(in) }
 
-// Desc returns the description of the TraceStates value.
-func (i TraceStates) Desc() string { return enums.Desc(i, _TraceStatesDescMap) }
+// Doc returns the description of the TraceStates value.
+func (i TraceStates) Doc() string { return enums.Doc(i, _TraceStatesDocMap) }
 
 // TraceStatesValues returns all possible values for the type TraceStates.
 func TraceStatesValues() []TraceStates { return _TraceStatesValues }

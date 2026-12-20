@@ -110,14 +110,14 @@ func init() {
 		SynapseVarNames = append(SynapseVarNames, vnm)
 		SynapseVarsMap[vnm] = int(i)
 		tag := SynapseVarProps[vnm]
-		SynapseVarProps[vnm] = tag + ` doc:"` + strings.ReplaceAll(i.Desc(), "\n", " ") + `"`
+		SynapseVarProps[vnm] = tag + ` doc:"` + strings.ReplaceAll(i.Doc(), "\n", " ") + `"`
 	}
 	for i := Tr; i < SynapseTraceVarsN; i++ {
 		vnm := i.String()
 		SynapseVarNames = append(SynapseVarNames, vnm)
 		SynapseVarsMap[vnm] = int(SynapseVarsN) + int(i)
 		tag := SynapseVarProps[vnm]
-		SynapseVarProps[vnm] = tag + ` doc:"` + strings.ReplaceAll(i.Desc(), "\n", " ") + `"`
+		SynapseVarProps[vnm] = tag + ` doc:"` + strings.ReplaceAll(i.Doc(), "\n", " ") + `"`
 	}
 }
 

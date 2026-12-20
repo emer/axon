@@ -17,7 +17,7 @@ const ActionsN Actions = 4
 
 var _ActionsValueMap = map[string]Actions{`Rotate`: 0, `Forward`: 1, `EyeH`: 2, `VORCtrl`: 3}
 
-var _ActionsDescMap = map[Actions]string{0: `Rotate is overall body rotation. Positive or negative for left vs. right.`, 1: `Forward moving forward or backward.`, 2: `EyeH horizontal eye rotation: adds to target angle.`, 3: `VORCtrl is the meta control action to inhibit the VOR reflex or not. 0 = not inhibt (eyes move), 1 = inhibit VOR (eyes remain fixed) if the value is not 0 or 1, then it is generated probabilistically according to Params.VORInhibP.`}
+var _ActionsDocMap = map[Actions]string{0: `Rotate is overall body rotation. Positive or negative for left vs. right.`, 1: `Forward moving forward or backward.`, 2: `EyeH horizontal eye rotation: adds to target angle.`, 3: `VORCtrl is the meta control action to inhibit the VOR reflex or not. 0 = not inhibt (eyes move), 1 = inhibit VOR (eyes remain fixed) if the value is not 0 or 1, then it is generated probabilistically according to Params.VORInhibP.`}
 
 var _ActionsMap = map[Actions]string{0: `Rotate`, 1: `Forward`, 2: `EyeH`, 3: `VORCtrl`}
 
@@ -36,8 +36,8 @@ func (i Actions) Int64() int64 { return int64(i) }
 // SetInt64 sets the Actions value from an int64.
 func (i *Actions) SetInt64(in int64) { *i = Actions(in) }
 
-// Desc returns the description of the Actions value.
-func (i Actions) Desc() string { return enums.Desc(i, _ActionsDescMap) }
+// Doc returns the description of the Actions value.
+func (i Actions) Doc() string { return enums.Doc(i, _ActionsDocMap) }
 
 // ActionsValues returns all possible values for the type Actions.
 func ActionsValues() []Actions { return _ActionsValues }
@@ -62,7 +62,7 @@ const EmeryBodiesN EmeryBodies = 4
 
 var _EmeryBodiesValueMap = map[string]EmeryBodies{`EmeryBody`: 0, `EmeryHead`: 1, `EmeryEyeL`: 2, `EmeryEyeR`: 3}
 
-var _EmeryBodiesDescMap = map[EmeryBodies]string{0: ``, 1: ``, 2: ``, 3: ``}
+var _EmeryBodiesDocMap = map[EmeryBodies]string{0: ``, 1: ``, 2: ``, 3: ``}
 
 var _EmeryBodiesMap = map[EmeryBodies]string{0: `EmeryBody`, 1: `EmeryHead`, 2: `EmeryEyeL`, 3: `EmeryEyeR`}
 
@@ -81,8 +81,8 @@ func (i EmeryBodies) Int64() int64 { return int64(i) }
 // SetInt64 sets the EmeryBodies value from an int64.
 func (i *EmeryBodies) SetInt64(in int64) { *i = EmeryBodies(in) }
 
-// Desc returns the description of the EmeryBodies value.
-func (i EmeryBodies) Desc() string { return enums.Desc(i, _EmeryBodiesDescMap) }
+// Doc returns the description of the EmeryBodies value.
+func (i EmeryBodies) Doc() string { return enums.Doc(i, _EmeryBodiesDocMap) }
 
 // EmeryBodiesValues returns all possible values for the type EmeryBodies.
 func EmeryBodiesValues() []EmeryBodies { return _EmeryBodiesValues }
@@ -109,7 +109,7 @@ const SensesN Senses = 7
 
 var _SensesValueMap = map[string]Senses{`VShv`: 0, `VMhv`: 1, `VShd`: 2, `VSha`: 3, `VShlv`: 4, `VShla`: 5, `VMhp`: 6}
 
-var _SensesDescMap = map[Senses]string{0: `VShv is vestibular rotational head velocity (horiz plane).`, 1: `VMhv is full-field visual-motion rotation (horiz plane).`, 2: `VShd is the ground-truth actual head direction (horiz plane).`, 3: `VSha is vestibular rotational head acceleration (horiz plane).`, 4: `VShlv is vestibular linear velocity. This is not actually something that can be sensed directly by the vestibular system: only linear accel.`, 5: `VShla is vestibular linear acceleration.`, 6: `VMhp is full-field visual position, integrated from VMhv`}
+var _SensesDocMap = map[Senses]string{0: `VShv is vestibular rotational head velocity (horiz plane).`, 1: `VMhv is full-field visual-motion rotation (horiz plane).`, 2: `VShd is the ground-truth actual head direction (horiz plane).`, 3: `VSha is vestibular rotational head acceleration (horiz plane).`, 4: `VShlv is vestibular linear velocity. This is not actually something that can be sensed directly by the vestibular system: only linear accel.`, 5: `VShla is vestibular linear acceleration.`, 6: `VMhp is full-field visual position, integrated from VMhv`}
 
 var _SensesMap = map[Senses]string{0: `VShv`, 1: `VMhv`, 2: `VShd`, 3: `VSha`, 4: `VShlv`, 5: `VShla`, 6: `VMhp`}
 
@@ -126,8 +126,8 @@ func (i Senses) Int64() int64 { return int64(i) }
 // SetInt64 sets the Senses value from an int64.
 func (i *Senses) SetInt64(in int64) { *i = Senses(in) }
 
-// Desc returns the description of the Senses value.
-func (i Senses) Desc() string { return enums.Desc(i, _SensesDescMap) }
+// Doc returns the description of the Senses value.
+func (i Senses) Doc() string { return enums.Doc(i, _SensesDocMap) }
 
 // SensesValues returns all possible values for the type Senses.
 func SensesValues() []Senses { return _SensesValues }

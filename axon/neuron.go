@@ -833,7 +833,7 @@ func init() {
 		NeuronVarNames = append(NeuronVarNames, vnm)
 		NeuronVarsMap[vnm] = int(i)
 		tag := NeuronVarProps[vnm]
-		NeuronVarProps[vnm] = tag + ` doc:"` + strings.ReplaceAll(i.Desc(), "\n", " ") + `"`
+		NeuronVarProps[vnm] = tag + ` doc:"` + strings.ReplaceAll(i.Doc(), "\n", " ") + `"`
 	}
 	for j := range NeuronTracesVarsN {
 		vnm := strings.TrimSuffix(j.String(), "Trace") + "Tr"
@@ -842,7 +842,7 @@ func init() {
 			NeuronVarNames = append(NeuronVarNames, vnmi)
 			NeuronVarsMap[vnmi] = int(NeuronTraces) + int(j)*(NNeuronTraces) + i
 			tag := NeuronVarProps[vnm]
-			NeuronVarProps[vnmi] = tag + ` doc:"` + strings.ReplaceAll(j.Desc(), "\n", " ") + `"`
+			NeuronVarProps[vnmi] = tag + ` doc:"` + strings.ReplaceAll(j.Doc(), "\n", " ") + `"`
 		}
 	}
 	nVars := int(NeuronTraces) + int(NeuronTracesVarsN)*NNeuronTraces
@@ -851,7 +851,7 @@ func init() {
 		NeuronVarNames = append(NeuronVarNames, vnm)
 		NeuronVarsMap[vnm] = nVars + int(i)
 		tag := NeuronVarProps[vnm]
-		NeuronVarProps[vnm] = tag + ` doc:"` + strings.ReplaceAll(i.Desc(), "\n", " ") + `"`
+		NeuronVarProps[vnm] = tag + ` doc:"` + strings.ReplaceAll(i.Doc(), "\n", " ") + `"`
 	}
 	for i, vnm := range NeuronLayerVars {
 		NeuronVarNames = append(NeuronVarNames, vnm)
