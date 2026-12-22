@@ -121,6 +121,9 @@ func (ss *Sim) StatRSA(layers ...string) func(mode Modes, level Levels, start bo
 		if level < Trial {
 			return
 		}
+		if mode == Test && ss.Config.Env.TestMorphs {
+			return // morph categories are not object categories: see StatMorph
+		}
 		trnEpc := ss.Loops.Loop(Train, Epoch).Counter.Cur
 		interval := ss.Config.Run.RSAInterval
 		modeDir := ss.Stats.Dir(mode.String())
@@ -130,11 +133,11 @@ func (ss *Sim) StatRSA(layers ...string) func(mode Modes, level Levels, start bo
 		ndata := int(net.Context().NData)
 		for li, lnm := range layers {
 			if level == Trial {
-				ev := ss.Envs.ByMode(mode).(*Obj3DSacEnv)
-				tick := ev.Tick.Cur
+				ev := ss.Envs.ByMode(mode).(ObjEnv)
+				tick := ev.CurTick()
 				for di := range ndata {
 					if tick == 2 { // using tick 2 for all data
-						ss.rsaTrial(curModeDir, lnm, ev.Trial(di).Cat, di)
+						ss.rsaTrial(curModeDir, lnm, ev.TrialCat(di), di)
 					}
 				}
 				continue // no actual stats at trial level

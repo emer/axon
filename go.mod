@@ -3,8 +3,8 @@ module github.com/emer/axon/v2
 go 1.27.0
 
 require (
-	cogentcore.org/core v0.5.67
-	cogentcore.org/lab v0.2.31
+	cogentcore.org/core v0.5.68
+	cogentcore.org/lab v0.2.32
 	github.com/cogentcore/mvm v0.0.0-20261128220831-b69c3e55c816
 	github.com/emer/emergent/v2 v2.0.9
 	github.com/emer/v1vision v0.9.1
@@ -33,9 +33,9 @@ require (
 	github.com/chewxy/math32 v1.11.2 // indirect
 	github.com/clipperhouse/displaywidth v0.11.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
-	github.com/cogentcore/glfw4/v3.4/glfw v0.1.0-pre.2.0.20261121165724-248ae4b326b2 // indirect
+	github.com/cogentcore/glfw4/v3.4/glfw v0.1.0-pre.2.0.20261222183121-881fff7c87a7 // indirect
 	github.com/cogentcore/readline v0.1.4-0.20261119092756-95afccb36c85 // indirect
-	github.com/cogentcore/typesetting v0.0.0-20261213152058-956635325caa // indirect
+	github.com/cogentcore/typesetting v0.0.0-20261221124845-e2dff77898c1 // indirect
 	github.com/creack/pty v1.1.24 // indirect
 	github.com/dlclark/regexp2/v2 v2.10.1 // indirect
 	github.com/faiface/beep v1.1.0 // indirect

@@ -32,8 +32,10 @@ import (
 	"cogentcore.org/lab/stats/stats"
 	"cogentcore.org/lab/tensor"
 	"cogentcore.org/lab/tensorcore"
+	"cogentcore.org/lab/table"
 	"cogentcore.org/lab/tensorfs"
 	"github.com/emer/axon/v2/axon"
+	"github.com/emer/axon/v2/sims/deepvision/obj3dsac"
 	"github.com/emer/emergent/v2/decoder"
 	"github.com/emer/emergent/v2/egui"
 	"github.com/emer/emergent/v2/emer"
@@ -116,6 +118,16 @@ type Sim struct {
 
 	// RandSeeds is a list of random seeds to use for each run.
 	RandSeeds randx.Seeds `display:"-"`
+
+	// Morphs is the index of morphs for Config.Env.TestMorphs.
+	Morphs *table.Table `display:"-"`
+
+	// morphRows maps morph object files to rows in Morphs.
+	morphRows map[string]int
+
+	// morphClusts are the clusters of category prototypes per layer,
+	// computed at the start of each morph Test epoch.
+	morphClusts map[string]*MorphClusters
 }
 
 func (ss *Sim) SetConfig(cfg *Config) { ss.Config = cfg }
@@ -194,7 +206,6 @@ func (ss *Sim) ConfigEnv() {
 	ndata := ss.Config.Run.NData
 	ss.Envs = env.Envs{}
 	trn := &Obj3DSacEnv{}
-	tst := &Obj3DSacEnv{}
 	trn.Name = Train.String()
 	trn.Defaults()
 	if ss.Config.Env.Env != nil {
@@ -203,13 +214,32 @@ func (ss *Sim) ConfigEnv() {
 	trn.Config(ndata, axon.ComputeGPU)
 	trn.OpenTable()
 
-	tst.Name = Test.String()
-	tst.Defaults()
-	if ss.Config.Env.Env != nil {
-		reflectx.SetFieldsFromMap(tst, ss.Config.Env.Env)
+	var tst ObjEnv
+	ss.Morphs = nil
+	if ss.Config.Env.TestMorphs {
+		lt := &obj3dsac.Env{}
+		lt.Name = Test.String()
+		lt.Defaults()
+		if errors.Log(ss.OpenMorphs()) == nil {
+			lt.Render.ObjFiles = ss.MorphFiles()
+			lt.Render.ObjFilesPath = ss.MorphsDir()
+			lt.Render.Sequential = true
+		} else {
+			lt.Render.Train = true // trained objects, as in the cached Test env
+		}
+		errors.Log(lt.Config(ndata, axon.ComputeGPU))
+		tst = lt
+	} else {
+		ct := &Obj3DSacEnv{}
+		ct.Name = Test.String()
+		ct.Defaults()
+		if ss.Config.Env.Env != nil {
+			reflectx.SetFieldsFromMap(ct, ss.Config.Env.Env)
+		}
+		ct.Config(ndata, axon.ComputeGPU)
+		ct.Table = trn.Table
+		tst = ct
 	}
-	tst.Config(ndata, axon.ComputeGPU)
-	tst.Table = trn.Table
 
 	// if ss.Config.Run.MPI {
 	// 	if ss.Config.Debug {
@@ -624,9 +654,13 @@ func (ss *Sim) ConfigLoops() {
 		AddLevelIncr(Trial, trials, ss.Config.Run.NData).
 		AddLevel(Cycle, cycles)
 
+	testTrials := trials
+	if ss.Config.Env.TestMorphs && ss.Morphs != nil {
+		testTrials = ss.MorphTestTrials()
+	}
 	ls.AddStack(Test, Trial).
 		AddLevel(Epoch, 1).
-		AddLevelIncr(Trial, trials, ss.Config.Run.NData).
+		AddLevelIncr(Trial, testTrials, ss.Config.Run.NData).
 		AddLevel(Cycle, cycles)
 
 	axon.LooperStandard(ls, ss.Net, ss.NetViewUpdater, Cycle, Trial, Train,
@@ -703,7 +737,7 @@ func (ss *Sim) ApplyInputs(mode Modes) {
 	ctx := ss.Net.Context()
 	ndata := int(ctx.NData)
 	curModeDir := ss.Current.Dir(mode.String())
-	ev := ss.Envs.ByMode(mode).(*Obj3DSacEnv)
+	ev := ss.Envs.ByMode(mode).(ObjEnv)
 	lays := net.LayersByType(axon.InputLayer, axon.TargetLayer)
 	net.InitExt()
 	ev.Step()
@@ -872,6 +906,9 @@ func (ss *Sim) ConfigStats() {
 		ss.AddStat(func(mode Modes, level Levels, start bool) {
 			rsaFunc(mode, level, start)
 		})
+		if ss.Config.Env.TestMorphs && ss.Morphs != nil {
+			ss.AddStat(ss.StatMorph(slays...))
+		}
 	}
 
 	superLays := net.LayersByType(axon.SuperLayer)
@@ -920,8 +957,8 @@ func (ss *Sim) StatCorSim() func(mode Modes, level Levels, start bool) {
 				}
 				switch level {
 				case Trial:
-					ev := ss.Envs.ByMode(mode).(*Obj3DSacEnv)
-					tick := ev.Tick.Cur
+					ev := ss.Envs.ByMode(mode).(ObjEnv)
+					tick := ev.CurTick()
 					for di := range ndata {
 						nan := math.NaN()
 						stat := 1.0 - float64(axon.LayerStates.Value(int(li), int(di), int(axon.LayerPhaseDiff)))
@@ -991,8 +1028,8 @@ func (ss *Sim) StatPrevCorSim() func(mode Modes, level Levels, start bool) {
 						actP := curModeDir.Float64(lnm+"_ActP", ly.GetSampleShape().Sizes...)
 						// note: CaD is sufficiently stable that it is fine to compare with ActM and ActP
 						prev := curModeDir.Float64(lnm+"_CaDPrev", ly.GetSampleShape().Sizes...)
-						ev := ss.Envs.ByMode(mode).(*Obj3DSacEnv)
-						tick := ev.Tick.Cur
+						ev := ss.Envs.ByMode(mode).(ObjEnv)
+						tick := ev.CurTick()
 						for di := range ndata {
 							nan := math.NaN()
 							ly.UnitValuesSampleTensor(prev, "CaDPrev", di)
@@ -1053,8 +1090,8 @@ func (ss *Sim) StatCounters(mode, level enums.Enum) string {
 		return counters
 	}
 	counters += fmt.Sprintf(" TrialName: %s", curModeDir.StringValue("TrialName").String1D(di))
-	ev := ss.Envs.ByMode(mode).(*Obj3DSacEnv)
-	counters += fmt.Sprintf(" Tick: %d", ev.Tick.Cur)
+	ev := ss.Envs.ByMode(mode).(ObjEnv)
+	counters += fmt.Sprintf(" Tick: %d", ev.CurTick())
 	if level == Cycle {
 		return counters
 	}

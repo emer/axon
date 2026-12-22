@@ -19,6 +19,7 @@ import (
 	"cogentcore.org/lab/base/randx"
 	"cogentcore.org/lab/table"
 	"cogentcore.org/lab/tensor"
+	"github.com/emer/axon/v2/sims/deepvision/obj3dsac"
 	"github.com/emer/emergent/v2/env"
 	"github.com/emer/emergent/v2/popcode"
 	"github.com/emer/v1vision/v1std"
@@ -215,6 +216,12 @@ func (ev *Obj3DSacEnv) SetCtrs(st *TrialState, di int) int {
 	return row
 }
 
+// CurTick returns the current tick within the trajectory.
+func (ev *Obj3DSacEnv) CurTick() int { return ev.Tick.Cur }
+
+// TrialCat returns the category of the object for given data parallel index.
+func (ev *Obj3DSacEnv) TrialCat(di int) string { return ev.Trial(di).Cat }
+
 func (ev *Obj3DSacEnv) String() string {
 	return ev.TrialName(0)
 }
@@ -259,5 +266,24 @@ func (ev *Obj3DSacEnv) Action(element string, input tensor.Values) {
 	// nop
 }
 
-// Compile-time check that implements Env interface
-var _ env.Env = (*Obj3DSacEnv)(nil)
+// ObjEnv is the interface for the envs used in this sim:
+// [Obj3DSacEnv] for the saved renderings, and [obj3dsac.Env]
+// for live rendering.
+type ObjEnv interface {
+	env.Env
+
+	// TrialName returns the name of the trial for given data parallel index.
+	TrialName(di int) string
+
+	// TrialCat returns the object category for given data parallel index.
+	TrialCat(di int) string
+
+	// CurTick returns the current tick within the trajectory.
+	CurTick() int
+}
+
+// Compile-time checks that the envs implement ObjEnv.
+var (
+	_ ObjEnv = (*Obj3DSacEnv)(nil)
+	_ ObjEnv = (*obj3dsac.Env)(nil)
+)
