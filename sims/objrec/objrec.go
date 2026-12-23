@@ -421,9 +421,9 @@ func (ss *Sim) NewRun() {
 	ss.Envs.ByMode(Test).Init(run)
 	ctx.Reset()
 	ss.Net.InitWeights()
-	if ss.Config.Run.StartWeights != "" {
-		ss.Net.OpenWeightsJSON(core.Filename(ss.Config.Run.StartWeights))
-		mpi.Printf("Starting with initial weights from: %s\n", ss.Config.Run.StartWeights)
+	if fn := egui.ExpandPath(ss.Config.Run.StartWeights); fn != "" {
+		ss.Net.OpenWeightsJSON(core.Filename(fn))
+		mpi.Printf("Starting with initial weights from: %s\n", fn)
 	}
 }
 

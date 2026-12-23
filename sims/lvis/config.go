@@ -143,6 +143,8 @@ type RunConfig struct {
 	ConfusionEpc int `default:"500"`
 
 	// StartWeights is the name of weights file to load at start of first run.
+	// Can use $SIM_DATA for the directory of jobs, and $SIM_HOME for that of
+	// the sim: see [egui.SetPathEnv].
 	StartWeights string
 
 	// Epoch counter to set when loading start weights.

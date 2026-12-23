@@ -158,13 +158,15 @@ type RunConfig struct {
 	ConfusionEpc int `default:"500"`
 
 	// StartWeights is the name of weights file to load at start of first run.
+	// Can use $SIM_DATA for the directory of jobs, and $SIM_HOME for that of
+	// the sim: see [egui.SetPathEnv].
 	StartWeights string
 
 	// StartRActs is the name of an RSARActs tar file to load at start of first
 	// run: the running average activity for each object category, as saved with
 	// the weights. These are the category prototypes used for RSA, and for the
 	// clusters of the TestMorphs stats, so it should be from the same epoch of
-	// the same run as StartWeights.
+	// the same run as StartWeights. Can use $SIM_DATA and $SIM_HOME.
 	StartRActs string
 
 	// Epoch counter to set when loading start weights.
