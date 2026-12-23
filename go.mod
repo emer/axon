@@ -3,10 +3,10 @@ module github.com/emer/axon/v2
 go 1.27.0
 
 require (
-	cogentcore.org/core v0.5.69
-	cogentcore.org/lab v0.2.33
+	cogentcore.org/core v0.5.70
+	cogentcore.org/lab v0.2.34
 	github.com/cogentcore/mvm v0.0.0-20261223123658-1b4fc96b6849
-	github.com/emer/emergent/v2 v2.0.11
+	github.com/emer/emergent/v2 v2.0.12
 	github.com/emer/v1vision v0.9.2
 	github.com/stretchr/testify v1.12.1
 	gitlab.com/gomidi/midi/v2 v2.3.18
