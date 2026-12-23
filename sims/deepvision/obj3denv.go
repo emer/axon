@@ -104,7 +104,7 @@ func (ev *Obj3DSacEnv) Trial(di int) *TrialState {
 
 func (ev *Obj3DSacEnv) Defaults() {
 
-	// images is symlink, e.g., /Users/oreilly/ccn_images/CU3D_100_20obj8inst_8tick4sac
+	// This is set from the ImagesDir of the config: the images are at
 	// https://drive.google.com/drive/folders/13Mi9aUlF1A3sx3JaofX-qzKlxGoViT86?usp=sharing
 	// CU3D_100_20obj8inst_8tick4sac.tar
 	ev.Path = "images/train"

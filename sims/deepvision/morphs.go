@@ -9,7 +9,6 @@ package deepvision
 import (
 	"fmt"
 	"math"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -38,11 +37,7 @@ const MorphsIndexFile = "morphs.tsv"
 
 // MorphsDir returns the directory with the morphs.
 func (ss *Sim) MorphsDir() string {
-	if ss.Config.Env.MorphsDir != "" {
-		return egui.ExpandPath(ss.Config.Env.MorphsDir)
-	}
-	hdir, _ := os.UserHomeDir()
-	return filepath.Join(hdir, "ccn_images/CU3D_morphs")
+	return egui.ExpandPath(ss.Config.Env.MorphsDir)
 }
 
 // OpenMorphs opens the morphs index table into Morphs.

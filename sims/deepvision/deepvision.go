@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 
@@ -201,6 +202,11 @@ func (ss *Sim) ReConfig() {
 	}
 }
 
+// ImagesDir returns the directory with the saved renderings of the objects.
+func (ss *Sim) ImagesDir() string {
+	return egui.ExpandPath(ss.Config.Env.ImagesDir)
+}
+
 // ConfigEnv makes new environments, replacing any existing ones
 // (see [Sim.ReConfig]).
 func (ss *Sim) ConfigEnv() {
@@ -209,6 +215,7 @@ func (ss *Sim) ConfigEnv() {
 	trn := &Obj3DSacEnv{}
 	trn.Name = Train.String()
 	trn.Defaults()
+	trn.Path = filepath.Join(ss.ImagesDir(), "train")
 	if ss.Config.Env.Env != nil {
 		reflectx.SetFieldsFromMap(trn, ss.Config.Env.Env)
 	}
@@ -234,6 +241,7 @@ func (ss *Sim) ConfigEnv() {
 		ct := &Obj3DSacEnv{}
 		ct.Name = Test.String()
 		ct.Defaults()
+		ct.Path = trn.Path
 		if ss.Config.Env.Env != nil {
 			reflectx.SetFieldsFromMap(ct, ss.Config.Env.Env)
 		}

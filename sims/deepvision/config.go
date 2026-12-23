@@ -24,9 +24,14 @@ type EnvConfig struct { //types:add
 	// the category prototypes (see [Sim.StatMorph]).
 	TestMorphs bool
 
+	// ImagesDir is the directory with the saved renderings of the objects,
+	// with train and test subdirectories. Can use $SIM_DATA for the directory
+	// of jobs, and $SIM_HOME for that of the sim: see [egui.SetPathEnv].
+	ImagesDir string `default:"$SIM_DATA/images/CU3D_100_20obj8inst_8tick4sac"`
+
 	// MorphsDir is the directory with the morphs and their morphs.tsv
-	// index, for TestMorphs. Defaults to ~/ccn_images/CU3D_morphs.
-	MorphsDir string
+	// index, for TestMorphs. Can use $SIM_DATA and $SIM_HOME.
+	MorphsDir string `default:"$SIM_DATA/images/CU3D_morphs"`
 
 	// MorphNClusters is the number of clusters of the category
 	// prototypes for the TestMorphs cluster stats (see [MorphClusters]).

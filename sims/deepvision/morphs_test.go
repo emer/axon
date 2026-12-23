@@ -22,7 +22,7 @@ import (
 
 // TestMorphs runs a Test epoch on 4 morphs, with no trained weights
 // or prototypes, to check that the morph env and stats run. It needs
-// the morphs in ~/ccn_images/CU3D_morphs, and a GPU.
+// the images and morphs in $SIM_DATA/images (see README.md), and a GPU.
 func TestMorphs(t *testing.T) {
 	if testing.Short() {
 		t.Skip("long test")
