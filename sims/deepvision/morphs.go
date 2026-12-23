@@ -15,7 +15,6 @@ import (
 
 	"cogentcore.org/core/base/errors"
 	"cogentcore.org/core/base/fsx"
-	"cogentcore.org/lab/lab"
 	"cogentcore.org/lab/matrix"
 	"cogentcore.org/lab/plot"
 	"cogentcore.org/lab/stats/metric"
@@ -122,12 +121,11 @@ var morphEpochStats = []string{"Major", "Minor", "Other", "ChoseOther", "SameClu
 //     T = .5). All the cluster stats are NaN when A and B are in the same
 //     cluster (SameClust = 1).
 //
-// Each trial only records the cosines with all of the prototypes, in
-// Current/Test/MorphCos, and the stats of all of the trials are computed
-// from them at the end of the epoch, in Stats/Test/Morphs, with their
-// mean values at MorphTick for each morph proportion T in
-// Stats/Test/MorphCurve. Stats/Test/MorphClusters has the clusters. All
-// are saved to files. The Test Epoch stats have, for each layer, MorphR,
+// The stats of each trial are in the Test Trial stats, and those of the
+// morph trials are also in Stats/Test/Morphs, with their mean values at
+// MorphTick for each morph proportion T in Stats/Test/MorphCurve, at the
+// end of the epoch. Stats/Test/MorphClusters has the clusters. All are
+// saved to files. The Test Epoch stats have, for each layer, MorphR,
 // the correlation of PropB with T, and the means of [morphEpochStats].
 func (ss *Sim) StatMorph(layers ...string) func(mode Modes, level Levels, start bool) {
 	return func(mode Modes, level Levels, start bool) {
@@ -139,22 +137,27 @@ func (ss *Sim) StatMorph(layers ...string) func(mode Modes, level Levels, start 
 		curveDir := modeDir.Dir("MorphCurve")
 		clustDir := modeDir.Dir("MorphClusters")
 		epochDir := modeDir.Dir(Epoch.String())
-		cosDir := ss.Current.Dir(mode.String()).Dir("MorphCos")
+		trialDir := modeDir.Dir(Trial.String())
 		switch {
 		case level == Trial && start:
 			ss.morphClusters(clustDir, layers)
-			ss.morphTrialInit(dir, cosDir, layers)
+			morphInit(dir, layers)
+			morphTrialInit(trialDir, layers)
 		case level == Trial:
-			ss.morphTrial(dir, cosDir, layers)
+			ss.morphTrial(dir, trialDir, layers)
 		case start:
 			for _, lnm := range layers {
 				for _, st := range append([]string{"MorphR"}, morphEpochStats...) {
-					epochDir.Float64(lnm + "_" + st).SetNumRows(0)
+					tsr := epochDir.Float64(lnm + "_" + st)
+					tsr.SetNumRows(0)
+					plot.SetFirstStyler(tsr, func(s *plot.Style) {
+						s.On = lnm == layers[0] && st != "SameClust" && st != "ChoseOther"
+						s.Point.On = plot.On // can be only one test
+					})
 				}
 			}
 		default:
 			for _, lnm := range layers {
-				morphStats(dir, cosDir, ss.morphClusts[lnm])
 				morphEpoch(dir, epochDir, lnm)
 			}
 			ss.morphCurve(dir, curveDir, layers)
@@ -198,38 +201,83 @@ func morphProtos(protos *tensorfs.Node, lnm string, nunits int) *tensor.Float64 
 
 }
 
-// morphTrialInit resets the data of the trials.
-func (ss *Sim) morphTrialInit(dir, cosDir *tensorfs.Node, layers []string) {
+// morphInit resets the data of the morph trials in dir.
+func morphInit(dir *tensorfs.Node, layers []string) {
 	for _, nm := range []string{"Obj", "CatA", "CatB"} {
 		dir.StringValue(nm).SetNumRows(0)
 	}
-	for _, nm := range []string{"T", "Tick"} {
+	for _, nm := range morphTrialStats(layers) {
 		dir.Float64(nm).SetNumRows(0)
-	}
-	for _, lnm := range layers {
-		for _, st := range morphLayerStats {
-			dir.Float64(lnm + "_" + st).SetNumRows(0)
-		}
-		cosDir.Float64(lnm+"_Cats").SetShapeSizes(0, len(Objs))
-		cosDir.Float64(lnm+"_Clusts").SetShapeSizes(0, ss.morphClusts[lnm].NClusters)
 	}
 }
 
-// morphTrial records the morphs of the current trial in dir, and the
-// cosines of the activity of each layer with the prototypes of all of the
-// categories and clusters in cosDir, as a row for each trial.
-func (ss *Sim) morphTrial(dir, cosDir *tensorfs.Node, layers []string) {
+// morphTrialStats returns the names of the numerical values of each trial:
+// T, Tick, and the [morphLayerStats] of each layer.
+func morphTrialStats(layers []string) []string {
+	nms := []string{"T", "Tick"}
+	for _, lnm := range layers {
+		for _, st := range morphLayerStats {
+			nms = append(nms, lnm+"_"+st)
+		}
+	}
+	return nms
+}
+
+// morphTrialName returns the name in the Trial stats of the given one of
+// [morphTrialStats].
+func morphTrialName(nm string) string {
+	if nm == "T" || nm == "Tick" {
+		return "Morph" + nm
+	}
+	return nm
+}
+
+// morphTrialInit resets the morph stats in the Trial stats, and sets their
+// default plot styles: the morph proportion and the PropB of the first layer.
+func morphTrialInit(trialDir *tensorfs.Node, layers []string) {
+	for _, nm := range morphTrialStats(layers) {
+		tsr := trialDir.Float64(morphTrialName(nm))
+		tsr.SetNumRows(0)
+		plot.SetFirstStyler(tsr, func(s *plot.Style) {
+			if nm != "Tick" && !strings.Contains(nm, "Cos") { // cosines can be negative
+				s.Range.SetMin(0).SetMax(1)
+			}
+			s.On = nm == "T" || nm == layers[0]+"_PropB"
+		})
+	}
+}
+
+// morphTrial computes the stats of the current trial, from the cosines of
+// the activity of each layer with the prototypes of all of the categories and
+// clusters, adding a row to dir for each data parallel item with a morph, and
+// to trialDir for every one, with NaN for those without a morph.
+func (ss *Sim) morphTrial(dir, trialDir *tensorfs.Node, layers []string) {
 	ev := ss.Envs.ByMode(Test).(*obj3dsac.Env)
-	for di := range int(ss.Net.Context().NData) {
+	curDir := ss.Current.Dir(Test.String()).Dir("MorphTrial")
+	cosDir := ss.Current.Dir(Test.String()).Dir("MorphCos")
+	morphInit(curDir, layers)
+	for _, lnm := range layers {
+		cosDir.Float64(lnm+"_Cats").SetShapeSizes(0, len(Objs))
+		cosDir.Float64(lnm+"_Clusts").SetShapeSizes(0, ss.morphClusts[lnm].NClusters)
+	}
+	ndata := int(ss.Net.Context().NData)
+	rows := make([]int, ndata) // row in curDir for each data item, or -1
+	n := 0
+	for di := range ndata {
 		row, ok := ss.morphRows[ev.Trial(di).Obj.Obj]
 		if !ok {
+			rows[di] = -1
 			continue
 		}
+		rows[di] = n
+		n++
 		for _, nm := range []string{"Obj", "CatA", "CatB"} {
-			dir.StringValue(nm).AppendRowString(ss.Morphs.Column(nm).StringRow(row, 0))
+			val := ss.Morphs.Column(nm).StringRow(row, 0)
+			curDir.StringValue(nm).AppendRowString(val)
+			dir.StringValue(nm).AppendRowString(val)
 		}
-		dir.Float64("T").AppendRowFloat(ss.Morphs.Column("T").FloatRow(row, 0))
-		dir.Float64("Tick").AppendRowFloat(float64(ev.CurTick()))
+		curDir.Float64("T").AppendRowFloat(ss.Morphs.Column("T").FloatRow(row, 0))
+		curDir.Float64("Tick").AppendRowFloat(float64(ev.CurTick()))
 		for _, lnm := range layers {
 			ly := ss.Net.LayerByName(lnm)
 			act := cosDir.Float32(lnm+"_Act", ly.Shape.Sizes...)
@@ -239,6 +287,23 @@ func (ss *Sim) morphTrial(dir, cosDir *tensorfs.Node, layers []string) {
 			if mc.NClusters > 0 {
 				cosDir.Float64(lnm + "_Clusts").AppendRow(protoCosines(act, mc.Protos))
 			}
+		}
+	}
+	if n > 0 {
+		for _, lnm := range layers {
+			morphStats(curDir, cosDir, ss.morphClusts[lnm])
+		}
+	}
+	for _, nm := range morphTrialStats(layers) {
+		cur, all, trl := curDir.Float64(nm), dir.Float64(nm), trialDir.Float64(morphTrialName(nm))
+		for _, row := range rows {
+			if row < 0 {
+				trl.AppendRowFloat(math.NaN())
+				continue
+			}
+			v := cur.Float1D(row)
+			all.AppendRowFloat(v)
+			trl.AppendRowFloat(v)
 		}
 	}
 }
@@ -344,7 +409,6 @@ func (ss *Sim) morphCurve(dir, curveDir *tensorfs.Node, layers []string) {
 	if ss.GUI.Tabs != nil {
 		styleMorphCurve(curveDir, layers)
 		ss.GUI.Tabs.AsLab().PlotTensorFS(curveDir)
-		ss.GUI.Tabs.AsLab().GoUpdatePlot(tensor.ConcatString(lab.DirAndFileNoSlash(curveDir.Path()), " Plot"))
 	}
 
 }

@@ -27,6 +27,7 @@ import (
 	"cogentcore.org/core/tree"
 	"cogentcore.org/lab/base/mpi"
 	"cogentcore.org/lab/base/randx"
+	"cogentcore.org/lab/lab"
 	"cogentcore.org/lab/plot"
 	"cogentcore.org/lab/stats/metric"
 	"cogentcore.org/lab/stats/stats"
@@ -752,7 +753,7 @@ func (ss *Sim) ApplyInputs(mode Modes) {
 		curModeDir.StringValue("TrialName", ndata).SetString1D(ev.TrialName(int(di)), int(di))
 	}
 	net.ApplyExts()
-	ss.UpdateImage()
+	ss.UpdateImage(mode)
 }
 
 // NewRun intializes a new Run level of the model.
@@ -881,6 +882,7 @@ func (ss *Sim) StatsInit() {
 		tbs.PlotTensorFS(axon.StatsNode(ss.Stats, Train, Epoch))
 		tbs.PlotTensorFS(axon.StatsNode(ss.Stats, Train, Run))
 		tbs.PlotTensorFS(axon.StatsNode(ss.Stats, Test, Trial))
+		tbs.PlotTensorFS(axon.StatsNode(ss.Stats, Test, Epoch))
 		// ev := ss.Envs.ByMode(Train).(*Obj3DSacEnv)
 		// tbs.TensorGrid("Image", &ev.Vis.ImgTsr)
 		tbs.SelectTabIndex(idx)
@@ -961,7 +963,11 @@ func (ss *Sim) StatCorSim() func(mode Modes, level Levels, start bool) {
 					tsr.SetNumRows(0)
 					plot.SetFirstStyler(tsr, func(s *plot.Style) {
 						s.Range.SetMin(0).SetMax(1)
-						s.On = true
+						// (not over the morph stats: see StatMorph)
+						s.On = mode != Test || !ss.Config.Env.TestMorphs
+						if mode == Test && level == Epoch { // can be only one test
+							s.Point.On = plot.On
+						}
 					})
 					continue
 				}
@@ -1148,22 +1154,48 @@ func (ss *Sim) configNetView(nv *netview.NetView) {
 	ss.TestUpdate.Config(nv, axon.Theta, ss.StatCounters)
 }
 
-// configImageTab shows the image of the current Train environment.
+// configImageTab makes the Image tab, showing the image of the current
+// Train environment, until it is updated by UpdateImage.
 func (ss *Sim) configImageTab() {
-	trn := ss.Envs.ByMode(Train).(*Obj3DSacEnv)
-	img := trn.V1c.Image.Tsr.SubSpace(0).(*tensor.Float32)
+	ss.GUI.Tabs.TensorGrid("Image", ss.envImage(Train, 0))
+}
+
+// envImage returns the current input image of the environment for the given
+// mode, for the given data parallel index.
+func (ss *Sim) envImage(mode Modes, di int) *tensor.Float32 {
+	var imgs *tensor.Float32
+	switch ev := ss.Envs.ByMode(mode).(type) {
+	case *Obj3DSacEnv:
+		imgs = ev.V1c.Image.Tsr
+	case *obj3dsac.Env:
+		imgs = ev.V1c.Image.Tsr
+	}
+	img := imgs.SubSpace(di).(*tensor.Float32)
 	tensorcore.AddGridStylerTo(img, func(s *tensorcore.GridStyle) {
 		s.Image = true
 		s.Range.SetMin(0)
 	})
-	ss.GUI.Tabs.TensorGrid("Image", img)
+	return img
 }
 
-func (ss *Sim) UpdateImage() {
-	if !ss.Config.GUI {
+// UpdateImage updates the Image tab to the current input image for the given
+// mode, for the data parallel index shown in the network view. It is called
+// while running, without the GUI locked.
+func (ss *Sim) UpdateImage(mode Modes) {
+	if !ss.Config.GUI || ss.GUI.Tabs == nil {
 		return
 	}
-	ss.GUI.Tabs.TabUpdateRender("Image")
+	tg := lab.TabAt[*tensorcore.TensorGrid](ss.GUI.Tabs, "Image")
+	if tg == nil || !tg.AsyncLockIfShown() {
+		return
+	}
+	defer tg.AsyncUnlock()
+	di := 0
+	if nv := ss.GUI.NetView(); nv != nil {
+		di = min(nv.Di, int(ss.Net.Context().NData)-1)
+	}
+	tg.SetTensor(ss.envImage(mode, di))
+	tg.NeedsRender()
 }
 
 func (ss *Sim) MakeToolbar(p *tree.Plan) {

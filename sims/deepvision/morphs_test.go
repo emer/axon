@@ -5,6 +5,7 @@
 package deepvision
 
 import (
+	"fmt"
 	"math"
 	"math/rand/v2"
 	"os"
@@ -86,6 +87,11 @@ func TestMorphs(t *testing.T) {
 	}
 	assert.Len(t, objs, 4)
 	pb := mdir.Float64("V1m_PropB")
+	trial := ss.Stats.Dir("Test").Dir("Trial") // as plotted
+	assert.Equal(t, trial.StringValue("TrialName").Len(), trial.Float64("V1m_PropB").Len())
+	for _, nm := range morphTrialStats([]string{"TE", "V4", "V1m"}) {
+		assert.Equal(t, fmt.Sprint(mdir.Float64(nm).Values), fmt.Sprint(trial.Float64(morphTrialName(nm)).Values), nm) // can be NaN
+	}
 	nvalid := 0
 	for i := range pb.Len() {
 		if p := pb.Float1D(i); !math.IsNaN(p) {

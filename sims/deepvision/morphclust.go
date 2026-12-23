@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"cogentcore.org/lab/matrix"
@@ -44,6 +45,11 @@ type MorphClusters struct {
 	// Cluster is the cluster of each category in [Objs] (-1 if none).
 	Cluster *tensor.Float64
 
+	// Order has the indexes in [Objs] of the categories in the order of the
+	// cluster tree, in which those in the same cluster are together, and
+	// similar clusters are near each other. Any without a prototype are last.
+	Order []int
+
 	// Members is 1 for the members of each cluster, and otherwise 0:
 	// categories x clusters.
 	Members *tensor.Float64
@@ -70,6 +76,7 @@ func NewMorphClusters(lnm string, protos *tensor.Float64, nclust int) *MorphClus
 	n := tensor.ToInt(stats.Reduce(has, stats.StatSum))
 	tensor.SetVar(&mc.HasProto, has)
 	tensor.SetVar(&mc.Cluster, clusts)
+	tensor.SetVar(&mc.Order, treeOrder(nil, has))
 	tensor.SetVar(&mc.Members, tensor.NewFloat64(tensor.ToInt(ncat), 0))
 	tensor.SetVar(&mc.Protos, tensor.NewFloat64(0, tensor.ToInt(tensor.AnySlice(tensor.NewIntFromValues(tensor.ToTensor(protos).Shape().Sizes...), 1))))
 	if n < 3 {
@@ -77,6 +84,7 @@ func NewMorphClusters(lnm string, protos *tensor.Float64, nclust int) *MorphClus
 	}
 	dmat := tensor.Tensor(metric.Matrix(metric.InvCorrelation, tensor.Clone(tensor.AnySlice(tensor.ToTensor(protos), has, tensor.FullAxis))))
 	root := cluster.Cluster(cluster.Avg, dmat, tensor.NewString(n))
+	tensor.SetVar(&mc.Order, treeOrder(root, has))
 	kmin, kmax := 2, n-1
 	if tensor.ToBool(tmath.Greater(tensor.ToTensor(nclust), tensor.NewIntScalar(0))) {
 		tensor.SetVar(&kmin, tmath.Min(tensor.ToTensor(nclust), tensor.ToTensor(n)))
@@ -108,6 +116,17 @@ func (mc *MorphClusters) CatCluster(cat string) int {
 	return mc.Cluster.Int1D(i)
 }
 
+// ObjCats returns the categories in the [MorphClusters.Order], with the
+// number of their cluster as the category (-1 if none), for the
+// RSA functions.
+func (mc *MorphClusters) ObjCats() []ObjCat {
+	cats := make([]ObjCat, len(mc.Order))
+	for i, oi := range mc.Order {
+		cats[i] = ObjCat{Objs[oi], strconv.Itoa(mc.Cluster.Int1D(oi))}
+	}
+	return cats
+}
+
 // String returns a description of the clusters.
 func (mc *MorphClusters) String() string {
 	var sb strings.Builder
@@ -130,6 +149,30 @@ func oneHot(clust tensor.Tensor, k int) tensor.Tensor {
 
 	return tmath.Where(tmath.Equal(tensor.AnySlice(tensor.ToTensor(clust), tensor.FullAxis, tensor.NewAxis), tensor.NewIntRange(k)), tensor.NewFloat64Scalar(1.0), tensor.NewFloat64Scalar(0.0))
 
+}
+
+// treeOrder returns the indexes of the items in the order of the leaves of
+// the cluster tree, which only has the items for which has is true, followed
+// by the other items. If root is nil, all of the items are in index order.
+func treeOrder(root *cluster.Node, has tensor.Tensor) []int {
+	var in, order []int // in = items in the tree
+	for i := range has.Len() {
+		if root != nil && has.Int1D(i) != 0 {
+			in = append(in, i)
+		} else {
+			order = append(order, i)
+		}
+	}
+	if root == nil {
+		return order
+	}
+	leaves := make([]int, len(in))
+	nl := 0
+	root.Indexes(leaves, &nl)
+	for i, li := range leaves {
+		leaves[i] = in[li]
+	}
+	return append(leaves, order...)
 }
 
 // cutTree cuts the cluster tree into k clusters, by repeatedly

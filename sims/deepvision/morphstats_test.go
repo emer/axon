@@ -9,6 +9,7 @@ import (
 	"math/rand/v2"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"testing"
 
 	"cogentcore.org/lab/stats/cluster"
@@ -176,6 +177,17 @@ func TestMorphClusters(t *testing.T) {
 			for i, ci := range cats {
 				assert.Equal(t, best[i], mc.CatCluster(Objs[ci]))
 			}
+			// in the order of the clusters, then those without a prototype
+			oc := mc.ObjCats()
+			sorted := slices.Sorted(slices.Values(mc.Order))
+			assert.Len(t, slices.Compact(sorted), len(Objs))
+			for i, oi := range mc.Order {
+				assert.Equal(t, ObjCat{Objs[oi], strconv.Itoa(mc.CatCluster(Objs[oi]))}, oc[i])
+				if i > 0 && i < n {
+					assert.GreaterOrEqual(t, mc.CatCluster(Objs[oi]), mc.CatCluster(Objs[mc.Order[i-1]]))
+				}
+			}
+			assert.Equal(t, []int{0, 7, len(Objs) - 1}, mc.Order[n:])
 			for c := range mc.NClusters {
 				for u := range 30 {
 					var vals []float64
