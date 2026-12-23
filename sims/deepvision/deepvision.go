@@ -2,10 +2,10 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// lvis explores how a hierarchy of areas in the ventral stream
-// of visual processing (up to inferotemporal (IT) cortex) can produce
-// robust object recognition that is invariant to changes in position,
-// size, etc of retinal input images.
+// Package deepvision does deep predictive learning on 3D objects tumbling
+// through space, using a visual system with both where (dorsal, LIP) and
+// what (ventral, IT) pathways learning based purely on predicting the next
+// frame of the image.
 package deepvision
 
 //go:generate core generate -add-types -add-funcs -gosl
@@ -30,9 +30,9 @@ import (
 	"cogentcore.org/lab/plot"
 	"cogentcore.org/lab/stats/metric"
 	"cogentcore.org/lab/stats/stats"
+	"cogentcore.org/lab/table"
 	"cogentcore.org/lab/tensor"
 	"cogentcore.org/lab/tensorcore"
-	"cogentcore.org/lab/table"
 	"cogentcore.org/lab/tensorfs"
 	"github.com/emer/axon/v2/axon"
 	"github.com/emer/axon/v2/sims/deepvision/obj3dsac"
@@ -907,7 +907,7 @@ func (ss *Sim) ConfigStats() {
 			rsaFunc(mode, level, start)
 		})
 		if ss.Config.Env.TestMorphs && ss.Morphs != nil {
-			ss.AddStat(ss.StatMorph(slays...))
+			ss.AddStat(ss.StatMorph("TE", "V4", "V1m"))
 		}
 	}
 

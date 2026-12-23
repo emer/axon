@@ -332,8 +332,8 @@ var PathParams = axon.PathSheets{
 				pt.Learn.DWt.SubMean = 1           // 1 > 0 for trgavg weaker
 				pt.Learn.DWt.CaPScale = 1          // Env10: 1
 				pt.Learn.DWt.SynCa20.SetBool(false)
-				pt.Com.PFail = 0.4
-				pt.Com.PFailSWt.SetBool(true)
+				pt.Com.PFail = 0.1
+				pt.Com.PFailSWt.SetBool(false)
 			}},
 		{Sel: ".BackPath", Doc: "top-down back-projections MUST have lower relative weight scale, otherwise network hallucinates -- smaller as network gets bigger",
 			Set: func(pt *axon.PathParams) {
