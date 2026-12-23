@@ -216,6 +216,9 @@ var SimMatGridStyle = func(s *tensorcore.GridStyle) {
 
 func (ss *Sim) RSAGUI() {
 	ss.rsaSimMatGrid("Expt_Smat", CanonicalGroups)
+	if ss.Config.Run.StartRActs != "" {
+		ss.RSAStats()
+	}
 }
 
 func (ss *Sim) rsaSimMatGrid(nm string, labels []string) {
@@ -243,19 +246,26 @@ func (ss *Sim) RSASaveRActs(fname string) error {
 	return errors.Log(err)
 }
 
-// RSAOpenRActs opens running average activation data from tar file.
+// RSAOpenRActs opens running average activation data from tar file,
+// and runs stats on it, displaying grids.
 func (ss *Sim) RSAOpenRActs(fname fsx.Filename) error { //types:add
-	f, err := os.Open(string(fname))
+	err := ss.openRActs(string(fname))
+	if err == nil {
+		ss.RSAStats()
+	}
+	return err
+}
+
+// openRActs opens running average activation data from tar file,
+// without running stats on it (e.g., when there is no GUI).
+func (ss *Sim) openRActs(fname string) error {
+	f, err := os.Open(fname)
 	if errors.Log(err) != nil {
 		return err
 	}
 	defer f.Close()
 	curModeDir := ss.Current.Dir(Train.String()).Dir("RSA")
-	err = errors.Log(tensorfs.Untar(f, curModeDir.Dir("RAvgs"), true))
-	if err == nil {
-		ss.RSAStats()
-	}
-	return err
+	return errors.Log(tensorfs.Untar(f, curModeDir.Dir("RAvgs"), true))
 }
 
 // rsaTrial accumulates running-average activations for layer, object in _Ravg

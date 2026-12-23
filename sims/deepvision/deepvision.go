@@ -765,9 +765,19 @@ func (ss *Sim) NewRun() {
 	ctx.Reset()
 	ss.ApplyParams() // must reapply due to changes @250
 	ss.Net.InitWeights()
-	if ss.Config.Run.StartWeights != "" {
-		ss.Net.OpenWeightsJSON(core.Filename(ss.Config.Run.StartWeights))
-		mpi.Printf("Starting with initial weights from: %s\n", ss.Config.Run.StartWeights)
+	if fn := ss.Config.Run.StartWeights; fn != "" {
+		if errors.Log(ss.Net.OpenWeightsJSON(core.Filename(fn))) == nil {
+			mpi.Printf("Starting with initial weights from: %s\n", fn)
+		} else {
+			mpi.Printf("ERROR: StartWeights not loaded, using random initial weights: %s\n", fn)
+		}
+	}
+	if fn := ss.Config.Run.StartRActs; fn != "" {
+		if ss.openRActs(fn) == nil {
+			mpi.Printf("Starting with running average activity from: %s\n", fn)
+		} else {
+			mpi.Printf("ERROR: StartRActs not loaded: %s\n", fn)
+		}
 	}
 }
 

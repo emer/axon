@@ -9,11 +9,13 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"cogentcore.org/core/base/errors"
 	"cogentcore.org/core/base/fsx"
 	"cogentcore.org/lab/lab"
 	"cogentcore.org/lab/matrix"
+	"cogentcore.org/lab/plot"
 	"cogentcore.org/lab/stats/metric"
 	"cogentcore.org/lab/stats/stats"
 	"cogentcore.org/lab/table"
@@ -337,10 +339,27 @@ func (ss *Sim) morphCurve(dir, curveDir *tensorfs.Node, layers []string) {
 		}
 	}
 	if ss.GUI.Tabs != nil {
+		styleMorphCurve(curveDir, layers)
 		ss.GUI.Tabs.AsLab().PlotTensorFS(curveDir)
 		ss.GUI.Tabs.AsLab().GoUpdatePlot(lab.DirAndFileNoSlash(curveDir.Path()) + " Plot")
 	}
 ##
+}
+
+// styleMorphCurve sets the default plot styles for the curves:
+// PropB for each layer as a function of T.
+func styleMorphCurve(curveDir *tensorfs.Node, layers []string) {
+	for _, lnm := range layers {
+		for _, st := range morphLayerStats[1:] {
+			plot.SetFirstStyler(curveDir.Float64(lnm+"_"+st), func(s *plot.Style) {
+				s.Plot.XAxis.Column = "T"
+				if !strings.Contains(st, "Cos") { // cosines can be negative
+					s.Range.SetMin(0).SetMax(1)
+				}
+				s.On = st == "PropB"
+			})
+		}
+	}
 }
 
 // setValues sets the shape and values of dst to those of src. The tensors

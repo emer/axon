@@ -7,6 +7,7 @@ package deepvision
 import (
 	"math"
 	"math/rand/v2"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -367,4 +368,27 @@ func TestMorphProtos(t *testing.T) {
 	assert.Equal(t, []float64{1, 2, 3, 4, 5, 6}, testRow(protos, 2))
 	assert.Equal(t, make([]float64, 6), testRow(protos, 4))
 	assert.Equal(t, make([]float64, 6), testRow(protos, 3))
+}
+
+// TestOpenRActs checks that the category prototypes are the same after
+// saving and opening the running average activity, without a GUI.
+func TestOpenRActs(t *testing.T) {
+	newSim := func() (*Sim, *tensorfs.Node) {
+		root, err := tensorfs.NewDir("Root")
+		require.NoError(t, err)
+		ss := &Sim{Root: root, Current: root.Dir("Current")}
+		return ss, ss.Current.Dir(Train.String()).Dir("RSA").Dir("RAvgs")
+	}
+	from, protos := newSim()
+	want := testProtos(rand.New(rand.NewPCG(5, 6)), 4, 30, 0.2)
+	for i, cat := range Objs {
+		copy(protos.Dir("TE").Float64(cat, 5, 6).Values, testRow(want, i))
+	}
+	fname := filepath.Join(t.TempDir(), "RSARActs.tar.gz")
+	require.NoError(t, from.RSASaveRActs(fname))
+
+	to, protos := newSim()
+	require.NoError(t, to.openRActs(fname))
+	assert.Equal(t, want.Values, morphProtos(protos, "TE", 30).Values)
+	assert.Error(t, to.openRActs(fname+".none"))
 }
