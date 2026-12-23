@@ -1,0 +1,129 @@
+// Copyright (c) 2026, The Emergent Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+package deepvision
+
+import (
+	"math"
+	"math/rand/v2"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"cogentcore.org/core/base/fsx"
+	"github.com/emer/axon/v2/axon"
+	"github.com/emer/axon/v2/sims/deepvision/obj3dsac"
+	"github.com/emer/emergent/v2/egui"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// TestMorphs runs a Test epoch on 4 morphs, with no trained weights
+// or prototypes, to check that the morph env and stats run. It needs
+// the morphs in ~/ccn_images/CU3D_morphs, and a GPU.
+func TestMorphs(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long test")
+	}
+	cfg, _ := egui.NewConfig[Config]()
+	cfg.GUI = false
+	cfg.GPU = true
+	cfg.Run.V2Plus, cfg.Run.V3Plus, cfg.Run.DP, cfg.Run.V4Plus = true, true, true, true
+	cfg.Run.TEOPlus, cfg.Run.TE = true, true
+	cfg.Run.NData = 2
+	cfg.Env.TestMorphs = true
+	ss := &Sim{}
+	ss.SetConfig(cfg)
+	if !fsx.Exists(filepath.Join(ss.MorphsDir(), MorphsIndexFile)) {
+		t.Skip("morphs not found at:", ss.MorphsDir())
+	}
+	defer axon.GPURelease()
+	ss.ConfigSim() // the Train env opens its images relative to the current dir
+	dir := t.TempDir()
+	wd, _ := os.Getwd()
+	require.NoError(t, os.Chdir(dir)) // for the saved files
+	defer os.Chdir(wd)
+	require.NotNil(t, ss.Morphs)
+	assert.Equal(t, 950, ss.Morphs.NumRows())
+	ev := ss.Envs.ByMode(Test).(*obj3dsac.Env)
+	assert.Equal(t, 950, len(ev.Render.ObjFiles))
+	assert.Equal(t, 475*8*2, ss.MorphTestTrials())
+
+	// just 4 morphs: 2 trajectories of 8 ticks with NData = 2
+	ss.Morphs.Indexes = []int{0, 1, 5, 6}
+	ss.UpdateMorphRows()
+	ev.Render.ObjFiles = ss.MorphFiles()
+	ss.ConfigLoops()
+	assert.Equal(t, 32, ss.MorphTestTrials())
+	ss.Init()
+	// fake V1m prototypes for all categories, in 4 groups that share
+	// a base pattern, which the clusters should recover.
+	ly := ss.Net.LayerByName("V1m")
+	protos := ss.Current.Dir(Train.String()).Dir("RSA").Dir("RAvgs").Dir("V1m")
+	nu := ly.Shape.Len()
+	bases := make([][]float64, 4)
+	for g := range bases {
+		bases[g] = make([]float64, nu)
+		for i := range nu {
+			bases[g][i] = rand.Float64()
+		}
+	}
+	for ci, cat := range Objs {
+		pt := protos.Float64(cat, ly.Shape.Sizes...)
+		for i := range nu {
+			pt.SetFloat1D(bases[ci%4][i]+0.2*rand.Float64(), i)
+		}
+	}
+	ss.TestAll()
+
+	mdir := ss.Stats.Dir("Test").Dir("Morphs")
+	ts := mdir.Float64("T")
+	assert.Equal(t, 32, ts.Len()) // 16 steps x 2 data
+	objs := map[string]bool{}
+	for i := range ts.Len() {
+		objs[mdir.StringValue("Obj").String1D(i)] = true
+	}
+	assert.Len(t, objs, 4)
+	pb := mdir.Float64("V1m_PropB")
+	nvalid := 0
+	for i := range pb.Len() {
+		if p := pb.Float1D(i); !math.IsNaN(p) {
+			assert.GreaterOrEqual(t, p, 0.0)
+			assert.LessOrEqual(t, p, 1.0)
+			nvalid++
+		}
+	}
+	assert.Greater(t, nvalid, 0) // NaN if both correlations <= 0
+	mc := ss.morphClusts["V1m"]
+	require.NotNil(t, mc)
+	assert.Equal(t, 4, mc.NClusters)
+	for ci, cat := range Objs {
+		assert.Equal(t, mc.CatCluster(Objs[ci%4]), mc.CatCluster(cat))
+	}
+	nchoice := 0
+	for i := range ts.Len() {
+		ch := 0.0
+		for _, st := range []string{"ChoseA", "ChoseB", "ChoseOther"} {
+			ch += mdir.Float64("V1m_" + st).Float1D(i)
+		}
+		if math.IsNaN(ch) {
+			assert.Equal(t, 1.0, mdir.Float64("V1m_SameClust").Float1D(i))
+			continue
+		}
+		nchoice++
+		assert.Equal(t, 1.0, ch)
+		mm := 0.0
+		for _, st := range []string{"Major", "Minor", "Other"} {
+			mm += mdir.Float64("V1m_" + st).Float1D(i)
+		}
+		assert.Equal(t, 1.0, mm) // T is never .5 here
+	}
+	t.Log("trials with different clusters:", nchoice)
+	curve := ss.Stats.Dir("Test").Dir("MorphCurve")
+	assert.Equal(t, 2, curve.Float64("T").Len()) // .40 and .45
+	rn := ss.RunName()
+	assert.True(t, fsx.Exists(filepath.Join(dir, rn+"_morphs.tsv")))
+	assert.True(t, fsx.Exists(filepath.Join(dir, rn+"_morphcurve.tsv")))
+	assert.True(t, fsx.Exists(filepath.Join(dir, rn+"_morphclusters.tsv")))
+}

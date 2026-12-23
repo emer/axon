@@ -1,0 +1,180 @@
+// Copyright (c) 2026, The Emergent Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+package deepvision
+
+import (
+	"fmt"
+	"math"
+	"slices"
+	"strings"
+
+	"cogentcore.org/lab/matrix"
+	"cogentcore.org/lab/stats/cluster"
+	"cogentcore.org/lab/stats/metric"
+	"cogentcore.org/lab/stats/stats"
+	"cogentcore.org/lab/tensor"
+	"cogentcore.org/lab/tensor/tmath"
+)
+
+// MorphClusters are the model's own categories for one layer: clusters
+// of the object categories by the similarity of their prototypes (the
+// running-average activity per category from training, as used for RSA),
+// with distance = 1 - correlation as in the RSA similarity matrices,
+// using average-linkage clustering.
+type MorphClusters struct {
+
+	// Layer is the layer name.
+	Layer string
+
+	// CatProtos are the prototypes of the categories: a row for each
+	// category in [Objs], which is 0 for a category without a prototype.
+	CatProtos *tensor.Float64
+
+	// HasProto is whether each category in [Objs] has a prototype.
+	HasProto tensor.Tensor
+
+	// NClusters is the number of clusters, which is 0 if there are fewer
+	// than 3 categories with prototypes.
+	NClusters int
+
+	// Cluster is the cluster of each category in [Objs] (-1 if none).
+	Cluster *tensor.Float64
+
+	// Members is 1 for the members of each cluster, and otherwise 0:
+	// categories x clusters.
+	Members *tensor.Float64
+
+	// Protos are the cluster prototypes: the mean of the category
+	// prototypes in each cluster, as a row for each cluster.
+	Protos *tensor.Float64
+
+	// Silhouette is the mean silhouette of the clusters: how much closer
+	// categories are to their own cluster than to the nearest other one
+	// (1 = tight, well-separated clusters; 0 = no structure).
+	Silhouette float64
+}
+
+// NewMorphClusters computes the [MorphClusters] for the given layer from
+// the category prototypes, with a row for each category in [Objs]. If
+// nclust is 0, the number of clusters with the highest silhouette is used.
+func NewMorphClusters(lnm string, protos *tensor.Float64, nclust int) *MorphClusters {
+##
+	mc := &MorphClusters{Layer: lnm, CatProtos: protos}
+	ncat := len(Objs)
+	clusts := full(-1, ncat)
+	has := abs(protos).max(1) > 0
+	n := int(has.sum())
+	mc.HasProto = has
+	mc.Cluster = clusts
+	mc.Members = zeros(ncat, 0)
+	mc.Protos = zeros(0, protos.shape[1])
+	if n < 3 {
+		return mc
+	}
+	dmat := metric.Matrix(metric.InvCorrelation, copy(protos[has, :]))
+	root := cluster.Cluster(cluster.Avg, dmat, tensor.NewString(n)) // labels are not used
+	kmin, kmax := 2, n-1
+	if nclust > 0 {
+		kmin = min(nclust, n)
+		kmax = kmin
+	}
+	var best tensor.Tensor
+	for k := kmin; k <= kmax; k++ {
+		clust := cutTree(root, k, n)
+		if s := silhouette(dmat, clust); best == nil || s > mc.Silhouette {
+			mc.Silhouette, best = s, clust
+		}
+	}
+	clusts[argwhere(has)] = best // also sets mc.Cluster
+	k := int(best.max()) + 1
+	members := oneHot(clusts, k)
+	mc.NClusters = k
+	mc.Members = members
+	mc.Protos = members.T @ protos / members.sum(0)[:, newaxis]
+	return mc
+##
+}
+
+// CatCluster returns the cluster of the given category (-1 if none).
+func (mc *MorphClusters) CatCluster(cat string) int {
+	i := slices.Index(Objs, cat)
+	if i < 0 {
+		return -1
+	}
+	return mc.Cluster.Int1D(i)
+}
+
+// String returns a description of the clusters.
+func (mc *MorphClusters) String() string {
+	var sb strings.Builder
+	fmt.Fprintf(&sb, "%s: %d clusters, silhouette %.3f:", mc.Layer, mc.NClusters, mc.Silhouette)
+	for c := range mc.NClusters {
+		var mem []string
+		for _, cat := range Objs {
+			if mc.CatCluster(cat) == c {
+				mem = append(mem, cat)
+			}
+		}
+		fmt.Fprintf(&sb, " [%s]", strings.Join(mem, " "))
+	}
+	return sb.String()
+}
+
+// oneHot returns a matrix with a row for each item, which is 1 for the
+// column of its cluster, of k clusters, and otherwise 0.
+func oneHot(clust tensor.Tensor, k int) tensor.Tensor {
+##
+	return where(clust[:, newaxis] == arange(k), 1.0, 0.0)
+##
+}
+
+// cutTree cuts the cluster tree into k clusters, by repeatedly
+// splitting the cluster with the largest distance, returning the
+// cluster index of each of the n leaves.
+func cutTree(root *cluster.Node, k, n int) *tensor.Int {
+	nodes := []*cluster.Node{root}
+	for len(nodes) < k {
+		bi := -1
+		for i, nd := range nodes {
+			if !nd.IsLeaf() && (bi < 0 || nd.Dist > nodes[bi].Dist) {
+				bi = i
+			}
+		}
+		if bi < 0 {
+			break
+		}
+		nodes = slices.Replace(nodes, bi, bi+1, nodes[bi].Kids...)
+	}
+	clust := tensor.NewInt(n)
+	leaves := make([]int, n)
+	for c, nd := range nodes {
+		nl := 0
+		nd.Indexes(leaves, &nl)
+		for _, li := range leaves[:nl] {
+			clust.Set1D(c, li)
+		}
+	}
+	return clust
+}
+
+// silhouette returns the mean silhouette of the clustering for the
+// distance matrix: for each item, (b - a) / max(a, b), where a is the
+// mean distance to the other items in its cluster, and b is the lowest
+// mean distance to the items of another cluster. It is 0 for singletons,
+// and if there is only one cluster.
+func silhouette(dmat, clust tensor.Tensor) float64 {
+##
+	nan := math.NaN()
+	members := oneHot(clust, int(clust.max()) + 1) // items x clusters
+	sizes := members.sum(0)
+	dists := dmat @ members // sum of distances to each cluster
+	own := members @ sizes  // size of the item's own cluster
+	a := (dists * members).sum(1) / (own - 1)
+	b := where(members > 0, nan, dists / sizes).min(1)
+	s := (b - a) / maximum(a, b)
+	s = where(own > 1 && s == s, s, 0.0) // NaN if only one cluster
+	return float64(s.sum() / len(s))
+##
+}
