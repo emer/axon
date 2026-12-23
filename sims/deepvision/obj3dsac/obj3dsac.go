@@ -179,12 +179,14 @@ func (ob *Obj3DSac) Config() error {
 	}
 	ob.Objs.Rand = ob.Rand
 	ob.Sac.Rand = ob.Rand
-	if err := ob.Objs.Open(); err != nil {
-		return err
+	if len(ob.ObjFiles) == 0 { // otherwise Objs are not used, and may not be there
+		if err := ob.Objs.Open(); err != nil {
+			return err
+		}
+		// ob.Objs.DeleteCats(ObjsBigSlow) // avoid!
+		ob.Objs.SelectCats(Objs20)
+		ob.Objs.SelectObjs(Objs20orig) // not full
 	}
-	// ob.Objs.DeleteCats(ObjsBigSlow) // avoid!
-	ob.Objs.SelectCats(Objs20)
-	ob.Objs.SelectObjs(Objs20orig) // not full
 	if ob.Scene == nil {
 		ob.ConfigScene()
 	}

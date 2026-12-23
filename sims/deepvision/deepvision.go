@@ -1270,7 +1270,11 @@ func (ss *Sim) RunNoGUI() {
 		ss.Loops.Loop(Train, Epoch).Counter.Cur = ss.Config.Run.StartEpoch
 	}
 
-	ss.Loops.Run(Train)
+	if ss.Config.Env.TestMorphs {
+		ss.Loops.Run(Test)
+	} else {
+		ss.Loops.Run(Train)
+	}
 
 	axon.CloseLogFiles(ss.Loops, ss.Stats, Cycle)
 	axon.GPURelease()

@@ -84,6 +84,7 @@ func TestEnvObjFiles(t *testing.T) {
 	ev.Defaults()
 	ev.Render.ObjFiles = files
 	ev.Render.ObjFilesPath = mdir
+	ev.Render.Objs.Path = "none" // not needed
 	ev.Render.Sequential = true
 	ev.V1c.GPU = false
 	ndata := 2
