@@ -228,6 +228,13 @@ func (ss *Sim) ConfigEnv() {
 		lt := &obj3dsac.Env{}
 		lt.Name = Test.String()
 		lt.Defaults()
+		if ss.Config.Env.TestNoRotate {
+			lt.Render.Rot3D.SetZero()
+		}
+		if ss.Config.Env.TestNoMove {
+			lt.Render.Sac.VelGenMax = 0
+			lt.Render.Sac.SacGenMax = 0
+		}
 		if errors.Log(ss.OpenMorphs()) == nil {
 			lt.Render.ObjFiles = ss.MorphFiles()
 			lt.Render.ObjFilesPath = ss.MorphsDir()

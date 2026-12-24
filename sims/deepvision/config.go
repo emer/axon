@@ -33,6 +33,15 @@ type EnvConfig struct { //types:add
 	// index, for TestMorphs. Can use $SIM_DATA and $SIM_HOME.
 	MorphsDir string `default:"$SIM_DATA/images/CU3D_morphs"`
 
+	// TestNoRotate turns off the rotation of the objects over the ticks of
+	// each trajectory, for TestMorphs. See also TestNoMove.
+	TestNoRotate bool
+
+	// TestNoMove turns off the movement of the objects and the eyes, for
+	// TestMorphs, so that every object is in the center of the view.
+	// With TestNoRotate, the image is the same for the entire trajectory.
+	TestNoMove bool
+
 	// MorphNClusters is the number of clusters of the category
 	// prototypes for the TestMorphs cluster stats (see [MorphClusters]).
 	// 0 = the number with the best silhouette.

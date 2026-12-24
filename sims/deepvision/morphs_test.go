@@ -133,3 +133,40 @@ func TestMorphs(t *testing.T) {
 	assert.True(t, fsx.Exists(filepath.Join(dir, rn+"_morphcurve.tsv")))
 	assert.True(t, fsx.Exists(filepath.Join(dir, rn+"_morphclusters.tsv")))
 }
+
+// TestMorphsMotion checks that TestNoRotate and TestNoMove turn off the
+// rotation and movement of the morphs in the Test env. It needs the images
+// and morphs, and a GPU, as for [TestMorphs].
+func TestMorphsMotion(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long test")
+	}
+	defer axon.GPURelease()
+	axon.GPUInit()
+	for _, noRot := range []bool{false, true} {
+		for _, noMove := range []bool{false, true} {
+			cfg, _ := egui.NewConfig[Config]()
+			cfg.Run.NData = 2
+			cfg.Env.TestMorphs = true
+			cfg.Env.TestNoRotate, cfg.Env.TestNoMove = noRot, noMove
+			ss := &Sim{}
+			ss.SetConfig(cfg)
+			if !fsx.Exists(filepath.Join(ss.MorphsDir(), MorphsIndexFile)) {
+				t.Skip("morphs not found at:", ss.MorphsDir())
+			}
+			ss.ConfigEnv()
+			ev := ss.Envs.ByMode(Test).(*obj3dsac.Env)
+			ev.Init(0)
+			ev.Step()
+			tr := ev.Trial(0)
+			rot, pos, img := tr.Obj.Rot, tr.Sac.ObjViewPos, tr.Image
+			for range 7 {
+				ev.Step()
+			}
+			assert.Equal(t, 7, ev.CurTick())
+			assert.Equal(t, noRot, tr.Obj.Rot == rot)
+			assert.Equal(t, noMove, tr.Sac.ObjViewPos == pos)
+			assert.Equal(t, noRot && noMove, assert.ObjectsAreEqual(img, tr.Image))
+		}
+	}
+}
