@@ -17,7 +17,6 @@ import (
 	"cogentcore.org/lab/table"
 	"cogentcore.org/lab/tensor"
 	"cogentcore.org/lab/tensor/tmath"
-	"cogentcore.org/lab/tensorfs"
 	"github.com/emer/axon/v2/sims/deepvision/obj3dsac"
 )
 
@@ -25,8 +24,8 @@ import (
 // its activity during testing. On some trials, a layer is captured by an
 // attractor: nearly all of its active units are strongly active, in one of a
 // few patterns shared by many objects. On the others, its activity is weaker
-// and graded, and differs for every image. Averages over trials (as in
-// [MorphClusters]) mix these, and different attractors, together.
+// and graded, and differs for every image. Averages over the
+// trials of a category mix these, and different attractors, together.
 //
 // Each captured pattern that matches that of a previous state is the same
 // state, and otherwise it is a new one, numbered in order from 0.
@@ -165,9 +164,8 @@ func (ss *Sim) morphStates(layers []string) map[string][]int {
 	return states
 }
 
-// attrStats adds a row to dir for the attractor stats of one trial of the
-// given layer, for a morph with given proportion t of object B, from its
-// state, and those of the original objects A and B (-1 = not captured):
+// attrStats returns the [morphLayerStats] of one trial of a layer, for a
+// morph with given proportion t of object B, from its state, and those of the original objects A and B (-1 = not captured):
 //
 //   - State, StateA, StateB: these states.
 //   - Captured: 1 if the morph is in an attractor, otherwise 0.
@@ -176,7 +174,7 @@ func (ss *Sim) morphStates(layers []string) map[string][]int {
 //     the others. These are NaN unless A and B are in different states.
 //   - AttrMajor, AttrMinor: AttrA or AttrB for the object with more or less
 //     of the morph, which are NaN for t = .5.
-func attrStats(dir *tensorfs.Node, lnm string, t float64, state, stateA, stateB int) {
+func attrStats(t float64, state, stateA, stateB int) map[string]float64 {
 	nan := math.NaN()
 	is := func(b bool) float64 {
 		if b {
@@ -196,16 +194,11 @@ func attrStats(dir *tensorfs.Node, lnm string, t float64, state, stateA, stateB 
 			major, minor = b, a
 		}
 	}
-	for _, sv := range []struct {
-		stat string
-		val  float64
-	}{
-		{"State", float64(state)}, {"StateA", float64(stateA)}, {"StateB", float64(stateB)},
-		{"Captured", is(state >= 0)},
-		{"AttrA", a}, {"AttrB", b}, {"AttrOther", other}, {"AttrNone", none},
-		{"AttrMajor", major}, {"AttrMinor", minor},
-	} {
-		dir.Float64(lnm + "_" + sv.stat).AppendRowFloat(sv.val)
+	return map[string]float64{
+		"State": float64(state), "StateA": float64(stateA), "StateB": float64(stateB),
+		"Captured": is(state >= 0),
+		"AttrA":    a, "AttrB": b, "AttrOther": other, "AttrNone": none,
+		"AttrMajor": major, "AttrMinor": minor,
 	}
 }
 

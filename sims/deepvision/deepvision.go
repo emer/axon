@@ -136,10 +136,6 @@ type Sim struct {
 
 	// morphAttrs are the attractor states per layer, found during testing.
 	morphAttrs map[string]*MorphAttractors
-
-	// morphClusts are the clusters of category prototypes per layer,
-	// computed at the start of each morph Test epoch.
-	morphClusts map[string]*MorphClusters
 }
 
 func (ss *Sim) SetConfig(cfg *Config) { ss.Config = cfg }
@@ -944,7 +940,7 @@ func (ss *Sim) ConfigStats() {
 			rsaFunc(mode, level, start)
 		})
 		if ss.Config.Env.TestMorphs && ss.Morphs != nil {
-			ss.AddStat(ss.StatMorph("TE", "V4", "V1m"))
+			ss.AddStat(ss.StatMorph("TE", "TEO"))
 		}
 	}
 

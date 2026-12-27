@@ -47,11 +47,6 @@ type EnvConfig struct { //types:add
 	// With TestNoRotate, the image is the same for the entire trajectory.
 	TestNoMove bool
 
-	// MorphNClusters is the number of clusters of the category
-	// prototypes for the TestMorphs cluster stats (see [MorphClusters]).
-	// 0 = the number with the best silhouette.
-	MorphNClusters int
-
 	// MorphCapture is the minimum proportion of the active units of a layer
 	// that are strongly active, for it to be in an attractor state, for the
 	// TestMorphs attractor stats (see [MorphAttractors]).

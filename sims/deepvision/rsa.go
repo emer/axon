@@ -311,25 +311,6 @@ func (ss *Sim) RSAStats() {
 	for _, lnm := range slays {
 		ss.rsaSimMatGrid(lnm+"_Alt1_Smat", altgps)
 	}
-	for _, lnm := range slays {
-		ss.rsaClustGrid(curModeDir, lnm)
-	}
-}
-
-// rsaClustGrid displays the similarity matrix for the given layer in the
-// order of its own clusters, which are those of the TestMorphs stats (see
-// [MorphClusters]). Each row is labeled with its cluster and category.
-func (ss *Sim) rsaClustGrid(curModeDir *tensorfs.Node, lnm string) {
-	ravgs := curModeDir.Dir("RAvgs")
-	nunits := ss.Net.LayerByName(lnm).Shape.Len()
-	mc := NewMorphClusters(lnm, morphProtos(ravgs, lnm, nunits), ss.Config.Env.MorphNClusters)
-	cats := mc.ObjCats()
-	rsaSimMats(curModeDir, "_Clust", cats, lnm)
-	labels := make([]string, len(cats))
-	for i, oc := range cats {
-		labels[i] = oc.Cat + " " + oc.Obj
-	}
-	ss.rsaSimMatGrid(lnm+"_Clust_Smat", labels)
 }
 
 // rsaEpoch computes all stats at epoch level
