@@ -251,18 +251,38 @@ func TestMorphStats(t *testing.T) {
 			if has {
 				cosDir.Float64("V1m_Clusts").AppendRow(protoCosines(act, mc.Protos))
 			}
-			if tr%50 == 49 {
-				// checked separately below
-				for _, st := range morphLayerStats {
-					want[st] = append(want[st], nan)
-				}
-				continue
-			}
-
 			w := map[string]float64{}
 			for _, st := range morphLayerStats {
 				w[st] = nan
 			}
+			// random attractor states, and what the choice stats should be
+			st, sa, sb := rnd.IntN(4)-1, rnd.IntN(4)-1, rnd.IntN(4)-1
+			attrStats(dir, "V1m", p, st, sa, sb)
+			w["State"], w["StateA"], w["StateB"], w["Captured"] = float64(st), float64(sa), float64(sb), 1
+			if st == -1 {
+				w["Captured"] = 0
+			}
+			if sa != -1 && sb != -1 && sa != sb {
+				w["AttrA"], w["AttrB"], w["AttrOther"], w["AttrNone"] = 0, 0, 0, 0
+				choice := map[int]string{sa: "AttrA", sb: "AttrB", -1: "AttrNone"}[st]
+				if choice == "" {
+					choice = "AttrOther"
+				}
+				w[choice] = 1
+				if p < 0.5 {
+					w["AttrMajor"], w["AttrMinor"] = w["AttrA"], w["AttrB"]
+				} else if p > 0.5 {
+					w["AttrMajor"], w["AttrMinor"] = w["AttrB"], w["AttrA"]
+				}
+			}
+			if tr%50 == 49 {
+				// the others are checked separately below
+				for _, st := range morphLayerStats {
+					want[st] = append(want[st], w[st])
+				}
+				continue
+			}
+
 			w["CosA"], w["CosB"] = refCosine(acts, testRow(protos, a)), refCosine(acts, testRow(protos, b))
 			if pa, pb := max(w["CosA"], 0), max(w["CosB"], 0); pa+pb > 0 {
 				w["PropB"] = pb / (pa + pb)
@@ -317,7 +337,7 @@ func TestMorphStats(t *testing.T) {
 			got := dir.Float64("V1m_" + st)
 			require.Equal(t, ntrials, got.Len(), st)
 			for tr := range ntrials {
-				if tr%50 == 49 {
+				if tr%50 == 49 && !slices.Contains(attrStatNames, st) {
 					if st != "CosA" && st != "CosB" {
 						assert.True(t, math.IsNaN(got.Float1D(tr)), "%s is NaN with no activity: %v", st, got.Float1D(tr))
 					}
@@ -355,13 +375,79 @@ func TestMorphStats(t *testing.T) {
 		ss := &Sim{}
 		ss.morphCurve(dir, curveDir, []string{"V1m"})
 		assert.Equal(t, []float64{0.3, 0.4, 0.5, 0.6, 0.7}, curveDir.Float64("T").Values)
-		for _, st := range morphLayerStats[1:] {
+		for _, st := range morphCurveStats {
 			for i, p := range curveDir.Float64("T").Values {
 				w := refMean(at(st, func(tr int) bool { return ts[tr] == p }))
 				assertSame(t, w, curveDir.Float64("V1m_"+st).Float1D(i), "curve", st, p)
 			}
 		}
 	}
+}
+
+// attrStatNames are the stats of [attrStats].
+var attrStatNames = []string{"State", "StateA", "StateB", "Captured", "AttrA", "AttrB", "AttrOther", "AttrNone", "AttrMajor", "AttrMinor"}
+
+// TestMorphAttractors checks that the states of saturated activity patterns
+// with noise are those of the patterns that they were made from, with the mean
+// activity in each, and that weaker graded activity is not in any state.
+func TestMorphAttractors(t *testing.T) {
+	const npats, nunits, non = 4, 100, 10
+	rnd := rand.New(rand.NewPCG(5, 6))
+	ma := NewMorphAttractors("TE", nunits, 0.8, 0.7)
+	stateOf := map[int]int{} // pattern -> state
+	sums, ns := make([][]float64, npats), make([]int, npats)
+	for i := range sums {
+		sums[i] = make([]float64, nunits)
+	}
+	for tr := range 200 {
+		pat := rnd.IntN(npats)
+		act := tensor.NewFloat32(10, 10)
+		graded := tr%5 == 4
+		for u := range nunits {
+			switch {
+			case graded:
+				act.Values[u] = 0.6 * rnd.Float32()
+			case u/non == pat: // different units for each
+				act.Values[u] = 0.8 + 0.2*rnd.Float32()
+			default:
+				act.Values[u] = 0.05 * rnd.Float32()
+			}
+		}
+		st := ma.State(act)
+		if graded {
+			assert.Less(t, Saturation(act), 0.5)
+			assert.Equal(t, -1, st)
+			continue
+		}
+		assert.Equal(t, 1.0, Saturation(act))
+		want, ok := stateOf[pat]
+		if !ok {
+			want = len(stateOf) // in order
+			stateOf[pat] = want
+		}
+		assert.Equal(t, want, st)
+		ns[want]++
+		for u := range nunits {
+			sums[want][u] += float64(act.Values[u])
+		}
+	}
+	require.Len(t, stateOf, npats)
+	assert.Equal(t, ns, ma.N)
+	for i, sum := range sums {
+		for u, v := range sum {
+			assert.InDelta(t, v/float64(ns[i]), ma.Patterns.Value(i, u), 1e-9)
+		}
+	}
+	assert.Equal(t, -1, ma.State(tensor.NewFloat32(10, 10))) // no activity
+	assert.Equal(t, 0.0, Saturation(tensor.NewFloat32(10, 10)))
+
+	for tick, st := range []int{2, -1, 0} {
+		ma.SetObjState("car", tick, st)
+		ma.SetObjState("car", tick, 3) // only the first presentation counts
+		assert.Equal(t, st, ma.ObjState("car", tick))
+	}
+	assert.Equal(t, -1, ma.ObjState("car", 3))
+	assert.Equal(t, -1, ma.ObjState("fish", 0))
 }
 
 // TestMorphProtos checks that the prototypes are in the rows of their

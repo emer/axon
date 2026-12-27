@@ -33,6 +33,11 @@ type EnvConfig struct { //types:add
 	// index, for TestMorphs. Can use $SIM_DATA and $SIM_HOME.
 	MorphsDir string `default:"$SIM_DATA/images/CU3D_morphs"`
 
+	// ObjsDir is the directory with the original objects that the morphs are
+	// made from, for TestMorphs: each is presented once before the morphs,
+	// for the attractor stats. Can use $SIM_DATA and $SIM_HOME.
+	ObjsDir string `default:"$SIM_DATA/images/CU3D_100_plus_models_obj"`
+
 	// TestNoRotate turns off the rotation of the objects over the ticks of
 	// each trajectory, for TestMorphs. See also TestNoMove.
 	TestNoRotate bool
@@ -46,6 +51,16 @@ type EnvConfig struct { //types:add
 	// prototypes for the TestMorphs cluster stats (see [MorphClusters]).
 	// 0 = the number with the best silhouette.
 	MorphNClusters int
+
+	// MorphCapture is the minimum proportion of the active units of a layer
+	// that are strongly active, for it to be in an attractor state, for the
+	// TestMorphs attractor stats (see [MorphAttractors]).
+	MorphCapture float64 `default:"0.8"`
+
+	// MorphMatch is the minimum correlation of the activity of a layer with
+	// that of a previous attractor state for it to be the same state;
+	// otherwise it is a new one, for the TestMorphs attractor stats.
+	MorphMatch float64 `default:"0.7"`
 }
 
 // ParamConfig has config parameters related to sim params.

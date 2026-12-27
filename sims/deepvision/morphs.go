@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"math"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"cogentcore.org/core/base/errors"
@@ -56,36 +57,66 @@ func (ss *Sim) OpenMorphs() error {
 }
 
 // UpdateMorphRows updates the map from morph object files to rows
-// in Morphs, which must be called after changing Morphs (e.g., its Indexes).
+// in Morphs, and the list of the original objects that they are made from,
+// which must be called after changing Morphs (e.g., its Indexes).
 func (ss *Sim) UpdateMorphRows() {
 	dt := ss.Morphs
 	ss.morphRows = make(map[string]int, dt.NumRows())
 	for r := range dt.NumRows() {
 		ss.morphRows[dt.Column("Obj").StringRow(r, 0)] = r
 	}
+	ss.morphObjFiles = nil
+	ss.morphObjs = make(map[string]string)
+	objs := egui.ExpandPath(ss.Config.Env.ObjsDir)
+	if !errors.Log1(fsx.DirExists(objs)) {
+		fmt.Println("original objects of the morphs not found, so there are no attractor choice stats:", objs)
+		return
+	}
+	rel, err := filepath.Rel(ss.MorphsDir(), objs)
+	if errors.Log(err) != nil {
+		return
+	}
+	has := make(map[string]bool)
+	for r := range dt.NumRows() {
+		for _, col := range []string{"A", "B"} {
+			obj := dt.Column(col).StringRow(r, 0) // cat/file.obj
+			if has[obj] {
+				continue
+			}
+			has[obj] = true
+			cat, _, _ := strings.Cut(obj, "/")
+			fn := cat + "/../" + filepath.ToSlash(rel) + "/" + obj // must start with the category
+			ss.morphObjFiles = append(ss.morphObjFiles, fn)
+			ss.morphObjs[fn] = obj
+		}
+	}
 }
 
-// MorphFiles returns the list of morph object files.
+// MorphFiles returns the list of object files to present: the original
+// objects that the morphs are made from, once each, followed by the morphs.
 func (ss *Sim) MorphFiles() []string {
-	n := ss.Morphs.NumRows()
-	fs := make([]string, n)
-	for r := range n {
-		fs[r] = ss.Morphs.Column("Obj").StringRow(r, 0)
+	fs := slices.Clone(ss.morphObjFiles)
+	for r := range ss.Morphs.NumRows() {
+		fs = append(fs, ss.Morphs.Column("Obj").StringRow(r, 0))
 	}
 	return fs
 }
 
 // MorphTestTrials returns the number of Test trials needed to present
-// each morph once, for a full trajectory.
+// each of the MorphFiles once, for a full trajectory.
 func (ss *Sim) MorphTestTrials() int {
 	ev := ss.Envs.ByMode(Test).(*obj3dsac.Env)
 	ndata := ss.Config.Run.NData
-	ntraj := (ss.Morphs.NumRows() + ndata - 1) / ndata
+	ntraj := (len(ss.MorphFiles()) + ndata - 1) / ndata
 	return ntraj * ev.Render.Sac.TrajLenRange.Max * ndata
 }
 
-// morphLayerStats are the per-layer stats of each morph trial.
-var morphLayerStats = []string{"SameClust", "CosA", "CosB", "PropB", "KCosA", "KCosB", "KCosOther", "ChoseA", "ChoseB", "ChoseOther", "Major", "Minor", "Other"}
+// morphCurveStats are the per-layer stats of each morph trial that are
+// averaged for each morph proportion in the MorphCurve.
+var morphCurveStats = []string{"CosA", "CosB", "PropB", "KCosA", "KCosB", "KCosOther", "ChoseA", "ChoseB", "ChoseOther", "Major", "Minor", "Other", "Captured", "AttrA", "AttrB", "AttrOther", "AttrNone", "AttrMajor", "AttrMinor"}
+
+// morphLayerStats are all of the per-layer stats of each morph trial.
+var morphLayerStats = append([]string{"SameClust", "State", "StateA", "StateB"}, morphCurveStats...)
 
 // morphClusterStats are the [morphLayerStats] that depend on the clusters,
 // which are NaN if there are none.
@@ -93,12 +124,13 @@ var morphClusterStats = []string{"SameClust", "KCosA", "KCosB", "KCosOther", "Ch
 
 // morphEpochStats are the per-layer stats averaged over the morph trials
 // at MorphTick for the Test Epoch stats (in addition to MorphR).
-var morphEpochStats = []string{"Major", "Minor", "Other", "ChoseOther", "SameClust"}
+var morphEpochStats = []string{"Major", "Minor", "Other", "ChoseOther", "SameClust", "Captured", "AttrMajor", "AttrMinor", "AttrOther", "AttrNone"}
 
 // StatMorph returns a Stats function that records the responses to the
 // morphs on each Test trial, for each of the given layers, relative to
-// the model's own category prototypes: the running average activity for
-// each category in training, as used for RSA. There are two levels:
+// the model's own category prototypes (the running average activity for
+// each category in training, as used for RSA), and to its responses to the
+// original objects A and B of the morph. There are three levels:
 //
 //   - Categories: cosines of the activity with the prototypes of
 //     categories A and B of the morph (CosA, CosB), and
@@ -115,6 +147,14 @@ var morphEpochStats = []string{"Major", "Minor", "Other", "ChoseOther", "SameClu
 //     T > .5), less of it, or another cluster, on unequal morphs (NaN for
 //     T = .5). All the cluster stats are NaN when A and B are in the same
 //     cluster (SameClust = 1).
+//
+//   - Attractors: the discrete states that the layer settles into, found
+//     from the activity during the test instead of from averages (see
+//     [MorphAttractors] and [attrStats]). State is the number of that of the
+//     trial (-1 = not in an attractor), and StateA and StateB are those of
+//     objects A and B by themselves, at the same tick, which are presented
+//     before the morphs. AttrA, AttrB, AttrOther and AttrNone say whether
+//     the morph has the state of A, of B, another one, or none.
 //
 // The stats of each trial are in the Test Trial stats, and those of the
 // morph trials are also in Stats/Test/Morphs, with their mean values at
@@ -136,6 +176,7 @@ func (ss *Sim) StatMorph(layers ...string) func(mode Modes, level Levels, start 
 		switch {
 		case level == Trial && start:
 			ss.morphClusters(clustDir, layers)
+			ss.morphAttractors(layers)
 			morphInit(dir, layers)
 			morphTrialInit(trialDir, layers)
 		case level == Trial:
@@ -146,7 +187,7 @@ func (ss *Sim) StatMorph(layers ...string) func(mode Modes, level Levels, start 
 					tsr := epochDir.Float64(lnm + "_" + st)
 					tsr.SetNumRows(0)
 					plot.SetFirstStyler(tsr, func(s *plot.Style) {
-						s.On = lnm == layers[0] && st != "SameClust" && st != "ChoseOther"
+						s.On = lnm == layers[0] && strings.HasPrefix(st, "Attr")
 						s.Point.On = plot.On // can be only one test
 					})
 				}
@@ -234,7 +275,7 @@ func morphTrialInit(trialDir *tensorfs.Node, layers []string) {
 		tsr := trialDir.Float64(morphTrialName(nm))
 		tsr.SetNumRows(0)
 		plot.SetFirstStyler(tsr, func(s *plot.Style) {
-			if nm != "Tick" && !strings.Contains(nm, "Cos") { // cosines can be negative
+			if nm != "Tick" && !strings.Contains(nm, "Cos") && !strings.Contains(nm, "_State") {
 				s.Range.SetMin(0).SetMax(1)
 			}
 			s.On = nm == "T" || nm == layers[0]+"_PropB"
@@ -256,6 +297,7 @@ func (ss *Sim) morphTrial(dir, trialDir *tensorfs.Node, layers []string) {
 		cosDir.Float64(lnm+"_Clusts").SetShapeSizes(0, ss.morphClusts[lnm].NClusters)
 	}
 	ndata := int(ss.Net.Context().NData)
+	states := ss.morphStates(layers)
 	rows := make([]int, ndata) // row in curDir for each data item, or -1
 	n := 0
 	for di := range ndata {
@@ -273,7 +315,10 @@ func (ss *Sim) morphTrial(dir, trialDir *tensorfs.Node, layers []string) {
 		}
 		curDir.Float64("T").AppendRowFloat(ss.Morphs.Column("T").FloatRow(row, 0))
 		curDir.Float64("Tick").AppendRowFloat(float64(ev.CurTick()))
+		objA, objB := ss.Morphs.Column("A").StringRow(row, 0), ss.Morphs.Column("B").StringRow(row, 0)
 		for _, lnm := range layers {
+			ma := ss.morphAttrs[lnm]
+			attrStats(curDir, lnm, ss.Morphs.Column("T").FloatRow(row, 0), states[lnm][di], ma.ObjState(objA, ev.CurTick()), ma.ObjState(objB, ev.CurTick()))
 			ly := ss.Net.LayerByName(lnm)
 			act := cosDir.Float32(lnm+"_Act", ly.Shape.Sizes...)
 			ly.UnitValuesTensor(act, "Act", di)
@@ -291,9 +336,14 @@ func (ss *Sim) morphTrial(dir, trialDir *tensorfs.Node, layers []string) {
 	}
 	for _, nm := range morphTrialStats(layers) {
 		cur, all, trl := curDir.Float64(nm), dir.Float64(nm), trialDir.Float64(morphTrialName(nm))
-		for _, row := range rows {
+		lnm, isState := strings.CutSuffix(nm, "_State")
+		for di, row := range rows {
 			if row < 0 {
-				trl.AppendRowFloat(math.NaN())
+				v := math.NaN()
+				if isState { // also for the original objects
+					v = float64(states[lnm][di])
+				}
+				trl.AppendRowFloat(v)
 				continue
 			}
 			v := cur.Float1D(row)
@@ -384,7 +434,7 @@ func morphEpoch(dir, epochDir *tensorfs.Node, lnm string) {
 
 }
 
-// morphCurve computes the mean of each of [morphLayerStats] for each
+// morphCurve computes the mean of each of [morphCurveStats] for each
 // layer at each morph proportion T, at MorphTick, into curveDir.
 func (ss *Sim) morphCurve(dir, curveDir *tensorfs.Node, layers []string) {
 
@@ -392,7 +442,7 @@ func (ss *Sim) morphCurve(dir, curveDir *tensorfs.Node, layers []string) {
 	props := tensor.Tensor(tensor.Unique(tensor.ToTensor(T)))
 	setValues(curveDir.Float64("T"), props)
 	for _, lnm := range tensor.Iter(layers) {
-		for _, st := range tensor.Iter(tensor.AnySlice(tensor.ToTensor(morphLayerStats), tensor.Slice{Start: 1})) {
+		for _, st := range tensor.Iter(morphCurveStats) {
 			v := dir.Float64(tensor.ConcatString(lnm, "_", st))
 			means := tensor.Tensor(tensor.NewFloat64(tensor.ToInts(tensor.NewIntScalar(props.Len()))...))
 			for i, t := range tensor.Iter(props) {
@@ -409,16 +459,17 @@ func (ss *Sim) morphCurve(dir, curveDir *tensorfs.Node, layers []string) {
 }
 
 // styleMorphCurve sets the default plot styles for the curves:
-// PropB for each layer as a function of T.
+// the attractor choices for the first layer as a function of T.
 func styleMorphCurve(curveDir *tensorfs.Node, layers []string) {
 	for _, lnm := range layers {
-		for _, st := range morphLayerStats[1:] {
+		for _, st := range morphCurveStats {
 			plot.SetFirstStyler(curveDir.Float64(lnm+"_"+st), func(s *plot.Style) {
 				s.Plot.XAxis.Column = "T"
 				if !strings.Contains(st, "Cos") { // cosines can be negative
 					s.Range.SetMin(0).SetMax(1)
 				}
-				s.On = st == "PropB"
+				s.On = st == "AttrA" || st == "AttrB" || st == "AttrNone"
+				s.On = s.On && lnm == layers[0]
 			})
 		}
 	}
@@ -432,11 +483,12 @@ func setValues(dst tensor.Values, src tensor.Tensor) {
 	dst.CopyFrom(src.AsValues())
 }
 
-// saveMorphs saves the morph trial data, curve and clusters to files
+// saveMorphs saves the morph trial data, curve, clusters and attractors to files
 // named with the RunName.
 func (ss *Sim) saveMorphs(dir, curveDir, clustDir *tensorfs.Node) {
 	rn := ss.RunName()
 	errors.Log(tensorfs.DirTable(dir, nil).SaveCSV(fsx.Filename(rn+"_morphs.tsv"), tensor.Tab, table.Headers))
 	errors.Log(tensorfs.DirTable(curveDir, nil).SaveCSV(fsx.Filename(rn+"_morphcurve.tsv"), tensor.Tab, table.Headers))
+	ss.saveAttractors()
 	errors.Log(tensorfs.DirTable(clustDir, nil).SaveCSV(fsx.Filename(rn+"_morphclusters.tsv"), tensor.Tab, table.Headers))
 }

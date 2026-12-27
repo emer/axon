@@ -127,6 +127,16 @@ type Sim struct {
 	// morphRows maps morph object files to rows in Morphs.
 	morphRows map[string]int
 
+	// morphObjFiles are the files of the original objects that the morphs
+	// are made from, relative to MorphsDir, which are presented first.
+	morphObjFiles []string
+
+	// morphObjs maps morphObjFiles to the names of the objects in Morphs.
+	morphObjs map[string]string
+
+	// morphAttrs are the attractor states per layer, found during testing.
+	morphAttrs map[string]*MorphAttractors
+
 	// morphClusts are the clusters of category prototypes per layer,
 	// computed at the start of each morph Test epoch.
 	morphClusts map[string]*MorphClusters

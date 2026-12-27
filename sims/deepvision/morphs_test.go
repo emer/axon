@@ -10,6 +10,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"cogentcore.org/core/base/fsx"
@@ -48,15 +49,24 @@ func TestMorphs(t *testing.T) {
 	require.NotNil(t, ss.Morphs)
 	assert.Equal(t, 950, ss.Morphs.NumRows())
 	ev := ss.Envs.ByMode(Test).(*obj3dsac.Env)
-	assert.Equal(t, 950, len(ev.Render.ObjFiles))
-	assert.Equal(t, 475*8*2, ss.MorphTestTrials())
+	nobjs := len(ss.morphObjFiles)
+	if nobjs == 0 {
+		t.Skip("original objects not found at:", ss.Config.Env.ObjsDir)
+	}
+	assert.Equal(t, 92, nobjs)
+	assert.Equal(t, nobjs+950, len(ev.Render.ObjFiles))
+	assert.Equal(t, (nobjs+950)/2*8*2, ss.MorphTestTrials())
+	for _, fn := range ss.morphObjFiles {
+		assert.True(t, fsx.Exists(filepath.Join(ss.MorphsDir(), fn)), fn)
+	}
 
-	// just 4 morphs: 2 trajectories of 8 ticks with NData = 2
+	// just 4 morphs, of 2 pairs, and their 3 objects: 4 trajectories of
+	// 8 ticks with NData = 2, where the last one repeats the first object
 	ss.Morphs.Indexes = []int{0, 1, 5, 6}
 	ss.UpdateMorphRows()
 	ev.Render.ObjFiles = ss.MorphFiles()
 	ss.ConfigLoops()
-	assert.Equal(t, 32, ss.MorphTestTrials())
+	assert.Equal(t, 64, ss.MorphTestTrials())
 	ss.Init()
 	// fake V1m prototypes for all categories, in 4 groups that share
 	// a base pattern, which the clusters should recover.
@@ -90,7 +100,19 @@ func TestMorphs(t *testing.T) {
 	trial := ss.Stats.Dir("Test").Dir("Trial") // as plotted
 	assert.Equal(t, trial.StringValue("TrialName").Len(), trial.Float64("V1m_PropB").Len())
 	for _, nm := range morphTrialStats([]string{"TE", "V4", "V1m"}) {
-		assert.Equal(t, fmt.Sprint(mdir.Float64(nm).Values), fmt.Sprint(trial.Float64(morphTrialName(nm)).Values), nm) // can be NaN
+		tsr := trial.Float64(morphTrialName(nm))
+		require.Equal(t, 64, tsr.Len(), nm)
+		var vals []float64 // of the morphs
+		for i := range tsr.Len() {
+			if v := tsr.Float1D(i); !math.IsNaN(trial.Float64("MorphT").Float1D(i)) {
+				vals = append(vals, v)
+			} else if strings.HasSuffix(nm, "_State") {
+				assert.GreaterOrEqual(t, v, -1.0) // also for the objects
+			} else {
+				assert.True(t, math.IsNaN(v), nm)
+			}
+		}
+		assert.Equal(t, fmt.Sprint(mdir.Float64(nm).Values), fmt.Sprint(vals), nm) // can be NaN
 	}
 	nvalid := 0
 	for i := range pb.Len() {
@@ -126,6 +148,30 @@ func TestMorphs(t *testing.T) {
 		assert.Equal(t, 1.0, mm) // T is never .5 here
 	}
 	t.Log("trials with different clusters:", nchoice)
+	for _, lnm := range []string{"TE", "V4", "V1m"} {
+		ma := ss.morphAttrs[lnm]
+		require.Len(t, ma.ObjStates, 3)
+		for i := range ts.Len() {
+			tick := mdir.Float64("Tick").Int1D(i)
+			row := ss.morphRows[mdir.StringValue("Obj").String1D(i)]
+			for _, ab := range []string{"A", "B"} {
+				obj := ss.Morphs.Column(ab).StringRow(row, 0)
+				require.Len(t, ma.ObjStates[obj], 8)
+				assert.Equal(t, float64(ma.ObjStates[obj][tick]), mdir.Float64(lnm+"_State"+ab).Float1D(i))
+			}
+		}
+		n, captured := 0, 0
+		for _, v := range ma.N {
+			n += v
+		}
+		for _, v := range trial.Float64(lnm + "_State").Values {
+			if v >= 0 {
+				captured++
+			}
+		}
+		assert.Equal(t, captured, n)
+		t.Log(ma)
+	}
 	curve := ss.Stats.Dir("Test").Dir("MorphCurve")
 	assert.Equal(t, 2, curve.Float64("T").Len()) // .40 and .45
 	rn := ss.RunName()
