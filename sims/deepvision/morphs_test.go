@@ -34,6 +34,8 @@ func TestMorphs(t *testing.T) {
 	cfg.Run.TEOPlus, cfg.Run.TE = true, true
 	cfg.Run.NData = 2
 	cfg.Env.TestMorphs = true
+	cfg.Env.MorphsDir = "$SIM_DATA/images/CU3D_morphs" // all of the morphs
+	cfg.Env.MorphShuffles = 0
 	ss := &Sim{}
 	ss.SetConfig(cfg)
 	if !fsx.Exists(filepath.Join(ss.MorphsDir(), MorphsIndexFile)) {
@@ -88,11 +90,23 @@ func TestMorphs(t *testing.T) {
 				vals = append(vals, v)
 			} else if strings.HasSuffix(nm, "_State") {
 				assert.GreaterOrEqual(t, v, -1.0) // also for the objects
+			} else if strings.HasSuffix(nm, "_PrevState") {
+				continue // below
 			} else {
 				assert.True(t, math.IsNaN(v), nm)
 			}
 		}
 		assert.Equal(t, fmt.Sprint(mdir.Float64(nm).Values), fmt.Sprint(vals), nm) // can be NaN
+	}
+	for _, lnm := range []string{"TE", "TEO"} { // for the same data index
+		st, prev := trial.Float64(lnm+"_State"), trial.Float64(lnm+"_PrevState")
+		for i := range prev.Len() {
+			if i < 16 {
+				assert.True(t, math.IsNaN(prev.Float1D(i)))
+			} else {
+				assert.Equal(t, st.Float1D((i/16)*16-2+i%2), prev.Float1D(i))
+			}
+		}
 	}
 	for _, lnm := range []string{"TE", "TEO"} {
 		ma := ss.morphAttrs[lnm]

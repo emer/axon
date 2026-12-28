@@ -9,6 +9,7 @@ package deepvision
 import (
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -90,17 +91,28 @@ func (ss *Sim) UpdateMorphRows() {
 }
 
 // MorphFiles returns the list of object files to present: the original
-// objects that the morphs are made from, once each, followed by the morphs.
+// objects that the morphs are made from, once each, followed by the morphs,
+// or by Config.Env.MorphShuffles random orders of the objects and morphs.
 func (ss *Sim) MorphFiles() []string {
 	fs := slices.Clone(ss.morphObjFiles)
 	for r := range ss.Morphs.NumRows() {
 		fs = append(fs, ss.Morphs.Column("Obj").StringRow(r, 0))
 	}
-	return fs
+	nshuf := ss.Config.Env.MorphShuffles
+	if nshuf <= 0 {
+		return fs
+	}
+	rnd := rand.New(rand.NewPCG(ss.Config.Env.MorphSeed, 0)) // same list each time
+	seq := slices.Clone(ss.morphObjFiles)
+	for range nshuf {
+		rnd.Shuffle(len(fs), func(i, j int) { fs[i], fs[j] = fs[j], fs[i] })
+		seq = append(seq, fs...)
+	}
+	return seq
 }
 
 // MorphTestTrials returns the number of Test trials needed to present
-// each of the MorphFiles once, for a full trajectory.
+// all of the MorphFiles, for a full trajectory.
 func (ss *Sim) MorphTestTrials() int {
 	ev := ss.Envs.ByMode(Test).(*obj3dsac.Env)
 	ndata := ss.Config.Run.NData
@@ -115,7 +127,7 @@ var morphCurveStats = []string{"Captured", "AttrA", "AttrB", "AttrOther", "AttrN
 
 // morphLayerStats are all of the per-layer stats of each morph trial.
 // See [attrStats].
-var morphLayerStats = append([]string{"State", "StateA", "StateB"}, morphCurveStats...)
+var morphLayerStats = append([]string{"State", "PrevState", "StateA", "StateB"}, morphCurveStats...)
 
 // StatMorph returns a Stats function that records the responses to the
 // morphs on each Test trial, for each of the given layers, relative to its
@@ -126,6 +138,8 @@ var morphLayerStats = append([]string{"State", "StateA", "StateB"}, morphCurveSt
 // of the trial (-1 = not in an attractor), and StateA and StateB are those
 // of objects A and B, at the same tick. AttrA, AttrB, AttrOther and AttrNone
 // say whether the morph has the state of A, of B, another one, or none.
+// PrevState is the state at the end of the previous trajectory for the same
+// data parallel index, from which activity carries over (NaN for the first).
 //
 // The stats of each trial are in the Test Trial stats, and those of the
 // morph trials are also in Stats/Test/Morphs, with their mean values at
@@ -145,6 +159,7 @@ func (ss *Sim) StatMorph(layers ...string) func(mode Modes, level Levels, start 
 		switch {
 		case level == Trial && start:
 			ss.morphAttractors(layers)
+			ss.morphLast, ss.morphPrev = nil, nil
 			morphInit(dir, layers)
 			morphTrialInit(trialDir, layers)
 		case level == Trial:
@@ -208,7 +223,7 @@ func morphTrialInit(trialDir *tensorfs.Node, layers []string) {
 		tsr := trialDir.Float64(morphTrialName(nm))
 		tsr.SetNumRows(0)
 		plot.SetFirstStyler(tsr, func(s *plot.Style) {
-			if nm != "Tick" && !strings.Contains(nm, "_State") {
+			if nm != "Tick" && !strings.Contains(nm, "State") {
 				s.Range.SetMin(0).SetMax(1)
 			}
 			s.On = nm == "T" || nm == layers[0]+"_AttrB"
@@ -218,16 +233,23 @@ func morphTrialInit(trialDir *tensorfs.Node, layers []string) {
 
 // morphTrial computes the stats of the current trial, adding a row to dir
 // for each data parallel item with a morph, and to trialDir for every one.
-// Those without a morph (the original objects) only have the State there,
-// with NaN for the others.
+// Those without a morph (the original objects) only have the State and
+// PrevState there, with NaN for the others.
 func (ss *Sim) morphTrial(dir, trialDir *tensorfs.Node, layers []string) {
 	ev := ss.Envs.ByMode(Test).(*obj3dsac.Env)
 	tick := ev.CurTick()
 	states := ss.morphStates(layers)
+	if tick == 0 {
+		ss.morphPrev = ss.morphLast
+	}
+	ss.morphLast = states
 	for di := range int(ss.Net.Context().NData) {
 		vals := make(map[string]float64)
 		for _, lnm := range layers {
 			vals[lnm+"_State"] = float64(states[lnm][di])
+			if ss.morphPrev != nil {
+				vals[lnm+"_PrevState"] = float64(ss.morphPrev[lnm][di])
+			}
 		}
 		row, isMorph := ss.morphRows[ev.Trial(di).Obj.Obj]
 		if isMorph {

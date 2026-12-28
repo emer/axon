@@ -5,10 +5,13 @@
 package deepvision
 
 import (
+	"fmt"
 	"math"
 	"math/rand/v2"
+	"slices"
 	"testing"
 
+	"cogentcore.org/lab/table"
 	"cogentcore.org/lab/tensor"
 	"cogentcore.org/lab/tensorfs"
 	"github.com/stretchr/testify/assert"
@@ -76,8 +79,11 @@ func TestMorphStats(t *testing.T) {
 			}
 		}
 		got := attrStats(p, st, sa, sb)
-		assert.Len(t, got, len(morphLayerStats))
+		assert.Len(t, got, len(morphLayerStats)-1)
 		for _, nm := range morphLayerStats {
+			if nm == "PrevState" { // not from attrStats
+				continue
+			}
 			v, ok := got[nm]
 			require.True(t, ok, nm)
 			assertSame(t, w[nm], v, nm, tr)
@@ -169,4 +175,37 @@ func TestMorphAttractors(t *testing.T) {
 	}
 	assert.Equal(t, -1, ma.ObjState("car", 3))
 	assert.Equal(t, -1, ma.ObjState("fish", 0))
+}
+
+// TestMorphShuffles checks that the objects are presented first, and then
+// all of the objects and morphs in each of the random orders.
+func TestMorphShuffles(t *testing.T) {
+	ss := &Sim{Config: &Config{}}
+	ss.Morphs = table.New("Morphs")
+	obj := ss.Morphs.AddStringColumn("Obj")
+	ss.Morphs.SetNumRows(20)
+	var morphs []string
+	for i := range 20 {
+		obj.SetString1D(fmt.Sprintf("m%d", i), i)
+		morphs = append(morphs, fmt.Sprintf("m%d", i))
+	}
+	ss.morphObjFiles = []string{"a", "b", "c"}
+	all := append(slices.Clone(ss.morphObjFiles), morphs...)
+	assert.Equal(t, all, ss.MorphFiles())
+
+	ss.Config.Env.MorphShuffles = 3
+	fs := ss.MorphFiles()
+	assert.Equal(t, fs, ss.MorphFiles())
+	require.Len(t, fs, 3+3*23)
+	assert.Equal(t, ss.morphObjFiles, fs[:3])
+	for i := range 3 {
+		pass := fs[3+i*23 : 3+(i+1)*23]
+		assert.ElementsMatch(t, all, pass)
+		assert.NotEqual(t, all, pass)
+		if i > 0 {
+			assert.NotEqual(t, fs[3:26], pass)
+		}
+	}
+	ss.Config.Env.MorphSeed = 1
+	assert.NotEqual(t, fs, ss.MorphFiles())
 }

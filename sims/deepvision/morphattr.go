@@ -164,7 +164,7 @@ func (ss *Sim) morphStates(layers []string) map[string][]int {
 	return states
 }
 
-// attrStats returns the [morphLayerStats] of one trial of a layer, for a
+// attrStats returns the [morphLayerStats], except PrevState, of one trial of a layer, for a
 // morph with given proportion t of object B, from its state, and those of the original objects A and B (-1 = not captured):
 //
 //   - State, StateA, StateB: these states.

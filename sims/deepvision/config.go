@@ -31,12 +31,23 @@ type EnvConfig struct { //types:add
 
 	// MorphsDir is the directory with the morphs and their morphs.tsv
 	// index, for TestMorphs. Can use $SIM_DATA and $SIM_HOME.
-	MorphsDir string `default:"$SIM_DATA/images/CU3D_morphs"`
+	MorphsDir string `default:"$SIM_DATA/images/CU3D_morphs_switch"`
 
 	// ObjsDir is the directory with the original objects that the morphs are
 	// made from, for TestMorphs: each is presented once before the morphs,
 	// for the attractor stats. Can use $SIM_DATA and $SIM_HOME.
 	ObjsDir string `default:"$SIM_DATA/images/CU3D_100_plus_models_obj"`
+
+	// MorphShuffles is the number of times to present all of the morphs and
+	// original objects of TestMorphs in a Test epoch, each time in a new
+	// random order, after presenting the objects once. Each is then preceded by
+	// different objects, which affect it because activity carries over between
+	// trajectories for the same data parallel index.
+	// 0 = present the morphs once, in order. 100 is good for full sampling.
+	MorphShuffles int `default:"100"`
+
+	// MorphSeed is the random seed for the orders of the MorphShuffles.
+	MorphSeed uint64 `default:"173"`
 
 	// TestNoRotate turns off the rotation of the objects over the ticks of
 	// each trajectory, for TestMorphs. See also TestNoMove.
@@ -60,6 +71,13 @@ type EnvConfig struct { //types:add
 
 // ParamConfig has config parameters related to sim params.
 type ParamConfig struct {
+
+	// TestSynFail resamples the random synaptic failures (Com.PFail) after each
+	// testing trial, without any learning or slow adaptation (Network.SynFail),
+	// so that testing has new failures on each trial, as training does.
+	// Otherwise, the failures at the start of testing stay fixed throughout.
+	// It has no effect for Com.PFail = 0.
+	TestSynFail bool `default:"true"`
 
 	// Script is an interpreted script that is run to set parameters in Layer and Path
 	// sheets, by default using the "Script" set name.

@@ -136,6 +136,10 @@ type Sim struct {
 
 	// morphAttrs are the attractor states per layer, found during testing.
 	morphAttrs map[string]*MorphAttractors
+
+	// morphLast are the states per layer of the last trial, for each data
+	// parallel index, and morphPrev those at the end of the previous trajectory.
+	morphLast, morphPrev map[string][]int
 }
 
 func (ss *Sim) SetConfig(cfg *Config) { ss.Config = cfg }
@@ -727,6 +731,15 @@ func (ss *Sim) ConfigLoops() {
 	// 		ss.TestAll()
 	// 	}
 	// })
+
+	// new failures for the current PFail, without any left from training
+	ls.Loop(Test, Epoch).OnStart.Add("SynFailReset", func() {
+		ss.Net.SynFailReset()
+		ss.Net.SynFail()
+	})
+	if ss.Config.Params.TestSynFail {
+		ls.Loop(Test, Trial).OnEnd.Add("SynFail", ss.Net.SynFail)
+	}
 
 	ls.AddOnStartToAll("StatsStart", ss.StatsStart)
 	ls.AddOnEndToAll("StatsStep", ss.StatsStep)
