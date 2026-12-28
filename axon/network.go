@@ -1165,10 +1165,19 @@ func (nt *Network) DeleteAll() {
 	nt.SynapseTraces = tensor.Float32{}
 }
 
+// WriteWeightsJSON writes the weights from this network in JSON format.
+// Any failed synapses (Wt = 0 from Com.PFail) are first restored, as in
+// [Network.SynFailReset], because their learned weights would otherwise
+// be lost: LWt is not saved, and is computed from Wt when it is read.
+// The failures are then resampled, as in [Network.SynFail].
 func (nt *Network) WriteWeightsJSON(w io.Writer) error {
+	nsyn := int(nt.NetIxs().NSyns)
 	RunGPUSync()
+	RunSynFailResetSyn(nsyn)
 	RunDoneLayersSynapses()
-	return nt.NetworkBase.WriteWeightsJSON(w)
+	err := nt.NetworkBase.WriteWeightsJSON(w)
+	nt.SynFail()
+	return err
 }
 
 func (nt *Network) ReadWeightsJSON(r io.Reader) error {
